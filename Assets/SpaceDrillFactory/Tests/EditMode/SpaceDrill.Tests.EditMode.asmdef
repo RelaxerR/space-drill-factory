@@ -1,0 +1,15 @@
+{
+  "name": "SpaceDrill.Tests.EditMode",
+  "rootNamespace": "SpaceDrill.Tests",
+  "references": [
+    "SpaceDrill.Core",
+    "SpaceDrill.Runtime"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": false
+}

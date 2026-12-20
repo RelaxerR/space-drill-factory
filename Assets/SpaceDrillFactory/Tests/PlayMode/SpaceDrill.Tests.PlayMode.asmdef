@@ -1,0 +1,12 @@
+{
+  "name": "SpaceDrill.Tests.PlayMode",
+  "rootNamespace": "SpaceDrill.Tests",
+  "references": [
+    "SpaceDrill.Core",
+    "SpaceDrill.Runtime"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}
