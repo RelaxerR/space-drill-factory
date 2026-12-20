@@ -1,0 +1,32 @@
+# Normalize text while preserving binary assets
+* text=auto
+
+# Unity serialized files and metadata
+*.meta text eol=lf
+*.unity text=auto eol=lf
+*.prefab text=auto eol=lf
+*.asset text=auto eol=lf
+*.mat text=auto eol=lf
+*.anim text=auto eol=lf
+*.controller text=auto eol=lf
+
+# Common text files
+*.cs text eol=lf
+*.shader text eol=lf
+*.compute text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+
+# Binary game assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.psd binary
+*.tga binary
+*.fbx binary
+*.blend binary
+*.wav binary
+*.mp3 binary
+*.ogg binary
+*.mp4 binary
+*.dll binary
