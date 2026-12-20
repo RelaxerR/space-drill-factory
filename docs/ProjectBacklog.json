@@ -145,13 +145,15 @@
       ],
       "githubIssue": {
         "number": 1,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/1"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/1",
+        "projectStatus": "In Progress"
       },
       "completedWorkIds": [
         "PM01",
-        "PM04"
+        "PM04",
+        "PM03"
       ],
-      "progressNote": "86 issues созданы. Статус Project зависит от авторизации, доступность устройств и игроков не подтверждена."
+      "progressNote": "86 Issues созданы и автоматически добавлены в существующий GitHub Project. Статусы сверены. Доступность устройств и игроков не подтверждена."
     },
     {
       "id": "P-02",
@@ -179,7 +181,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 2,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/2"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/2",
+        "projectStatus": "Todo"
       },
       "progressNote": "6000.5.1f1 подтверждена, установлены Mac/Windows. Модули iOS и Android отсутствуют."
     },
@@ -213,7 +216,8 @@
       ],
       "githubIssue": {
         "number": 3,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/3"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/3",
+        "projectStatus": "In Progress"
       },
       "completedWorkIds": [],
       "progressNote": "Инициализация Unity, портретные настройки и камера проверены. Ввод, номер версии в UI и игровой сценарий ещё не реализованы."
@@ -248,7 +252,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 4,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/4"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/4",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -293,7 +298,8 @@
       ],
       "githubIssue": {
         "number": 5,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/5"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/5",
+        "projectStatus": "In Progress"
       },
       "completedWorkIds": [
         "DAT01"
@@ -331,7 +337,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 6,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/6"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/6",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -364,7 +371,8 @@
       ],
       "githubIssue": {
         "number": 7,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/7"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/7",
+        "projectStatus": "In Progress"
       },
       "completedWorkIds": [
         "EC01"
@@ -402,7 +410,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 8,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/8"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/8",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -442,7 +451,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 9,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/9"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/9",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -486,7 +496,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 10,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/10"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/10",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -532,7 +543,8 @@
       ],
       "githubIssue": {
         "number": 11,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/11"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/11",
+        "projectStatus": "In Progress"
       },
       "completedWorkIds": [
         "ART01"
@@ -579,7 +591,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 12,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/12"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/12",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -620,7 +633,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 13,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/13"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/13",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -654,7 +668,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 14,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/14"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/14",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -695,7 +710,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 15,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/15"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/15",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -736,7 +752,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 16,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/16"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/16",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -773,7 +790,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 17,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/17"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/17",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -817,7 +835,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 18,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/18"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/18",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -865,7 +884,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 19,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/19"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/19",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -902,7 +922,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 20,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/20"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/20",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -945,7 +966,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 21,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/21"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/21",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -979,7 +1001,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 22,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/22"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/22",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1015,7 +1038,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 23,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/23"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/23",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1048,7 +1072,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 24,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/24"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/24",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1081,7 +1106,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 25,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/25"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/25",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1110,7 +1136,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 26,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/26"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/26",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1142,7 +1169,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 27,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/27"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/27",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1177,7 +1205,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 28,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/28"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/28",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1209,7 +1238,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 29,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/29"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/29",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1243,7 +1273,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 30,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/30"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/30",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1287,7 +1318,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 31,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/31"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/31",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1316,7 +1348,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 32,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/32"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/32",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1349,7 +1382,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 33,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/33"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/33",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1382,7 +1416,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 34,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/34"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/34",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1420,7 +1455,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 35,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/35"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/35",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1453,7 +1489,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 36,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/36"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/36",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1491,7 +1528,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 37,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/37"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/37",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1528,7 +1566,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 38,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/38"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/38",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1567,7 +1606,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 39,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/39"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/39",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1605,7 +1645,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 40,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/40"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/40",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1649,7 +1690,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 41,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/41"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/41",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1690,7 +1732,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 42,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/42"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/42",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1720,7 +1763,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 43,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/43"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/43",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1763,7 +1807,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 44,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/44"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/44",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1814,7 +1859,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 45,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/45"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/45",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1868,7 +1914,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 46,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/46"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/46",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1900,7 +1947,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 47,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/47"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/47",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1946,7 +1994,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 48,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/48"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/48",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -1983,7 +2032,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 49,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/49"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/49",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2021,7 +2071,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 50,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/50"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/50",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2058,7 +2109,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 51,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/51"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/51",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2094,7 +2146,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 52,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/52"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/52",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2132,7 +2185,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 53,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/53"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/53",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2165,7 +2219,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 54,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/54"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/54",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2208,7 +2263,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 55,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/55"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/55",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2248,7 +2304,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 56,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/56"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/56",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2294,7 +2351,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 57,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/57"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/57",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2330,7 +2388,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 58,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/58"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/58",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2375,7 +2434,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 59,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/59"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/59",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2413,7 +2473,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 60,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/60"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/60",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2457,7 +2518,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 61,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/61"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/61",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2499,7 +2561,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 62,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/62"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/62",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2552,7 +2615,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 63,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/63"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/63",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2594,7 +2658,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 64,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/64"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/64",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2629,7 +2694,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 65,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/65"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/65",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2663,7 +2729,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 66,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/66"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/66",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2702,7 +2769,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 67,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/67"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/67",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2735,7 +2803,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 68,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/68"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/68",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2771,7 +2840,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 69,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/69"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/69",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2810,7 +2880,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 70,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/70"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/70",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2843,7 +2914,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 71,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/71"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/71",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2873,7 +2945,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 72,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/72"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/72",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2915,7 +2988,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 73,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/73"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/73",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2947,7 +3021,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 74,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/74"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/74",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -2983,7 +3058,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 75,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/75"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/75",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -3017,7 +3093,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 76,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/76"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/76",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -3049,7 +3126,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 77,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/77"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/77",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -3078,7 +3156,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 78,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/78"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/78",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -3107,7 +3186,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 79,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/79"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/79",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -3136,7 +3216,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 80,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/80"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/80",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -3165,7 +3246,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 81,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/81"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/81",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -3194,7 +3276,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 82,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/82"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/82",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -3223,7 +3306,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 83,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/83"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/83",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -3252,7 +3336,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 84,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/84"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/84",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -3282,7 +3367,8 @@
       "evidence": [],
       "githubIssue": {
         "number": 85,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/85"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/85",
+        "projectStatus": "Todo"
       }
     },
     {
@@ -3311,12 +3397,19 @@
       "evidence": [],
       "githubIssue": {
         "number": 86,
-        "url": "https://github.com/RelaxerR/space-drill-factory/issues/86"
+        "url": "https://github.com/RelaxerR/space-drill-factory/issues/86",
+        "projectStatus": "Todo"
       }
     }
   ],
   "githubProject": {
-    "status": "awaiting_authorization",
-    "reason": "Требуется авторизация GitHub CLI с разрешением project для существующей доски; Issues созданы и сопоставлены."
+    "status": "synced",
+    "url": "https://github.com/users/RelaxerR/projects/8",
+    "number": 8,
+    "linkedIssues": 86,
+    "todo": 81,
+    "inProgress": 5,
+    "done": 0,
+    "note": "Все 86 issues найдены на доске и проверены. Семь существующих черновых карточек не изменялись."
   }
 }
