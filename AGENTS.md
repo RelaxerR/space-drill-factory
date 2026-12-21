@@ -10,6 +10,7 @@
 ## Work and integration
 
 - Start from the current `integration` revision in an isolated branch/worktree named `<prefix>/<GitHub issue number>-<2–3 English words separated by hyphens>`. The specialist prefixes are `code/`, `2d/`, `3d/`, `music/`, `qa/`, `gd/`. The Unity integrator uses `unity/`; only its release branches use `release/`.
+- After a task PR is confirmed MERGED, remove your own source branch locally (`git branch -d` after switching or releasing the worktree) and remotely if GitHub has not deleted it already. Check that your working tree is clean and the exact work has been merged. Never delete unmerged or other agents' branches, or permanent `main`, `integration`, `gh-pages`.
 - Specialist agents open PRs into `integration`. The Unity integration agent reviews and merges those PRs, owns final scenes and prefab links, and opens the release PR into `main`. Never commit or push directly into protected branches, force-push or delete them.
 - Run relevant Unity EditMode and PlayMode tests before opening a PR. Require a passing **Unity CI Required** check on the latest revision. Check actual artifacts and integrate only verified results. Update PR branch from its target when needed.
 - Use GitHub issue numbers and the source task IDs and acceptance criteria in [ProjectBacklog](docs/ProjectBacklog.json). Update progress with evidence. For external assets preserve the source, license and commercial-use conditions.
