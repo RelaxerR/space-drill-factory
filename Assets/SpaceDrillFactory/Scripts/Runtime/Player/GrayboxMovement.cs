@@ -162,35 +162,12 @@ namespace SpaceDrill.Runtime
             Rect safe = Screen.safeArea;
             float inset = Mathf.Max(safe.xMin, Screen.width - safe.xMax);
             float safeFraction = Mathf.Max(.5f, 1 - 2 * inset / Mathf.Max(1, Screen.width));
-            overview.orthographicSize = Mathf.Max(56, 40 / (overview.aspect * safeFraction));
+            overview.orthographicSize = Mathf.Max(68, 40 / (overview.aspect * safeFraction));
         }
 
-        void OnGUI()
-        {
-            if (!player || Event.current.type != EventType.Repaint) return;
-
-            if (IsOverview)
-            {
-                Vector2 point = overview.WorldToScreenPoint(player.position);
-                float size = Mathf.Min(Screen.width, Screen.height) * .019f;
-                Disc(point, size, new Color(.04f, .09f, .19f));
-                Disc(point, size * .7f, new Color(1, .49f, .12f));
-                Disc(point, size * .27f, Color.white);
-                return;
-            }
-
-            float radius = stick.Radius;
-            Vector2 center = stick.Center;
-            Disc(center, radius, new Color(.03f, .08f, .17f, .55f));
-            Disc(center, radius, new Color(.8f, 1, 1, .9f), radius * .045f);
-            Disc(center + stick.Axis * (radius * .62f), radius * .36f,
-                stick.Pointer.HasValue ? new Color(1, .49f, .12f) : new Color(.75f, 1, 1, .8f));
-        }
-
-        static void Disc(Vector2 center, float radius, Color tint, float border = 0)
-        {
-            Rect rect = new(center.x - radius, Screen.height - center.y - radius, 2 * radius, 2 * radius);
-            GUI.DrawTexture(rect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 1, tint, border, radius);
-        }
+        internal GrayboxJoystick Stick => stick;
+        internal Vector2 OnMap(Vector3 point) => overview.WorldToScreenPoint(point);
+        internal Vector2 MapPosition => OnMap(player.position);
+        internal float MapHeading => overview.transform.eulerAngles.y - player.eulerAngles.y;
     }
 }

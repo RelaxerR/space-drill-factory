@@ -9,6 +9,7 @@ namespace SpaceDrill.Runtime
         const float WorkRadius = 1.32f;
         const float PickupRadius = 1.48f;
         public TextAsset Profile;
+        public HudAssets HudKit;
 
         readonly Transform[] bores = new Transform[BoreRing.Count];
         Transform scientist, receiver, sellPad;
@@ -52,6 +53,7 @@ namespace SpaceDrill.Runtime
             Child(bores[99], "DrillSocket/AutoDrill").gameObject.SetActive(false);
             scientist.position = bores[0].position - Vector3.forward * 2.5f;
             scientist.rotation = Quaternion.Euler(0, 155, 0);
+            camp.GetComponent<CharacterPresentation>().Initialize(scientist);
 
             // Keep the snow, bore collars and ice distinct in the kit's gamma lighting.
             RenderSettings.ambientLight = new Color(.44f, .54f, .65f);
@@ -63,7 +65,7 @@ namespace SpaceDrill.Runtime
             view = gameObject.AddComponent<GrayboxProductionView>();
             view.Initialize(scientist, bores, receiver, ice, balance.Depth);
             hud = gameObject.AddComponent<ExpeditionHud>();
-            hud.Initialize(balance, movement);
+            hud.Initialize(balance, movement, HudKit, sellPad);
             enabled = true;
             Present(0);
         }
