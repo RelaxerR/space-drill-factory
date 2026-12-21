@@ -6,7 +6,7 @@ platform :ios do
   lane :testflight do
     export = File.join(ENV.fetch('RUNNER_TEMP'), 'ios-project')
     project = File.join(export, 'Unity-iPhone.xcodeproj')
-    identifier = 'com.relaxerr.spacedrillfactory'
+    identifier = 'com.relaxerrgames.spacedrillfactory'
     team_id = ENV.fetch('APPLE_TEAM_ID')
     profile = ENV.fetch('IOS_PROFILE_NAME')
     build_number = ENV.fetch('GAME_BUILD')

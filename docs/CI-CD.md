@@ -40,7 +40,7 @@ python3 -m unittest discover -s .github/scripts -p 'test_*.py'
 
 ## Подключение секретов
 
-Android-ключ создан отдельно для этой игры с явного разрешения владельца. Четыре Android Actions Secrets настроены. UNITY_LICENSE, UNITY_EMAIL и UNITY_PASSWORD добавлены. Apple signing secrets ещё необходимо подключить. Вводить их нужно через GitHub Settings → Secrets and variables → Actions или безопасный ввод GitHub CLI. Значения не помещать в файлы репозитория, чаты или логи.
+Android-ключ создан отдельно для этой игры с явного разрешения владельца. Четыре Android Actions Secrets настроены. UNITY_LICENSE, UNITY_EMAIL и UNITY_PASSWORD добавлены. Для подписи и загрузки iOS нужно отдельно настроить окружение `testflight` по инструкции ниже. Значения секретов не помещать в файлы репозитория, чаты или логи.
 
 ### Unity
 
@@ -66,11 +66,13 @@ Android-ключ создан отдельно для этой игры с яв�
 
 ### iOS и TestFlight
 
-В App Store Connect потребуется запись приложения для `com.relaxerr.spacedrillfactory`, App Store Distribution profile для этого идентификатора и сертификат Apple Distribution с приватным ключом, экспортированный в .p12. У игры также должен быть корректный AppIcon для отправки Apple. До первого реального выпуска проверить его в экспортированном проекте.
+В App Store Connect потребуется запись приложения для `com.relaxerrgames.spacedrillfactory`, App Store Distribution profile для этого идентификатора и сертификат Apple Distribution с приватным ключом, экспортированный в .p12. У игры также должен быть корректный AppIcon для отправки Apple. До первого реального выпуска проверить его в экспортированном проекте.
+
+Для подписи Apple и доступа к API App Store Connect использовать **только окружение GitHub Actions `testflight`** (Settings → Environments → testflight). В разделе Deployment branches and tags разрешить развёртывание только из ветки `main`. Правила для тегов не добавлять. Сохранить `APPLE_TEAM_ID` в Environment variables, остальные значения из таблицы — в Environment secrets. Не дублировать их в переменных или секретах уровня репозитория.
 
 | Переменная или секрет | Назначение |
 |---|---|
-| Actions variable `APPLE_TEAM_ID` | Apple Developer Team ID |
+| Environment variable `APPLE_TEAM_ID` | Apple Developer Team ID |
 | `IOS_CERTIFICATE_BASE64` | Apple Distribution .p12 в base64 |
 | `IOS_CERTIFICATE_PASSWORD` | Пароль .p12 |
 | `IOS_PROFILE_BASE64` | App Store provisioning profile в base64 |

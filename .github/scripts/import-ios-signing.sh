@@ -13,7 +13,7 @@ profile_uuid=$(/usr/libexec/PlistBuddy -c 'Print UUID' "$folder/profile.plist")
 profile_name=$(/usr/libexec/PlistBuddy -c 'Print Name' "$folder/profile.plist")
 team=$(/usr/libexec/PlistBuddy -c 'Print TeamIdentifier:0' "$folder/profile.plist")
 app_id=$(/usr/libexec/PlistBuddy -c 'Print Entitlements:application-identifier' "$folder/profile.plist")
-[[ "$team" == "$APPLE_TEAM_ID" && "$app_id" == "$APPLE_TEAM_ID.com.relaxerr.spacedrillfactory" ]]
+[[ "$team" == "$APPLE_TEAM_ID" && "$app_id" == "$APPLE_TEAM_ID.com.relaxerrgames.spacedrillfactory" ]]
 keychain="$folder/build.keychain-db"
 keychain_password=$(openssl rand -hex 24)
 security create-keychain -p "$keychain_password" "$keychain"
