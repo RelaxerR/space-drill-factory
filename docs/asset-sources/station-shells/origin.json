@@ -1,0 +1,50 @@
+[
+  {
+    "path": "LICENSE.txt",
+    "sha256": "e1c732edc054bcc23fcee2409304f03fe0f15c9e5150bfd6a72a0f09d513e93f",
+    "blob": "12e77f5e2a98a4f9b6ac65cdc69d660051f72e0c",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0/blob/6dfbcac9927d06283752c4defd4882cfe0d29666/LICENSE.txt"
+  },
+  {
+    "path": "README.md",
+    "sha256": "a951c351b6de155573aa1302b79f335d26e84fef40f28d9e5773e8da98b9e6d9",
+    "blob": "f6098c27bb8747518229607a9960a6f684600b13",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0/blob/6dfbcac9927d06283752c4defd4882cfe0d29666/README.md"
+  },
+  {
+    "path": "addons/kaykit_space_base_bits/Assets/LICENSE.txt",
+    "sha256": "e1c732edc054bcc23fcee2409304f03fe0f15c9e5150bfd6a72a0f09d513e93f",
+    "blob": "12e77f5e2a98a4f9b6ac65cdc69d660051f72e0c",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0/blob/6dfbcac9927d06283752c4defd4882cfe0d29666/addons/kaykit_space_base_bits/Assets/LICENSE.txt"
+  },
+  {
+    "path": "addons/kaykit_space_base_bits/Assets/obj/basemodule_A.mtl",
+    "sha256": "bc5ba933f194e86177da5560ac535dbe82485e029f32d92566bc3260cd091a14",
+    "blob": "50affb2c722b9453fe5ea16b103377468d9ce1ff",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0/blob/6dfbcac9927d06283752c4defd4882cfe0d29666/addons/kaykit_space_base_bits/Assets/obj/basemodule_A.mtl"
+  },
+  {
+    "path": "addons/kaykit_space_base_bits/Assets/obj/basemodule_A.obj",
+    "sha256": "945abb9d3d4f9bf493445e158bdc2d490befc1a8c37ccce4c033b8a743c2fc84",
+    "blob": "2ce021f24f6c7c255fc9100553542d2284932c70",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0/blob/6dfbcac9927d06283752c4defd4882cfe0d29666/addons/kaykit_space_base_bits/Assets/obj/basemodule_A.obj"
+  },
+  {
+    "path": "addons/kaykit_space_base_bits/Assets/obj/cargo_A.mtl",
+    "sha256": "bc5ba933f194e86177da5560ac535dbe82485e029f32d92566bc3260cd091a14",
+    "blob": "50affb2c722b9453fe5ea16b103377468d9ce1ff",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0/blob/6dfbcac9927d06283752c4defd4882cfe0d29666/addons/kaykit_space_base_bits/Assets/obj/cargo_A.mtl"
+  },
+  {
+    "path": "addons/kaykit_space_base_bits/Assets/obj/cargo_A.obj",
+    "sha256": "5ff82429e14e960130e84a45d5f5c4a4ab69a0a9e8fe7c1fda356df19408e9da",
+    "blob": "2fee434ca44bb656968e80ad234fc42352cd8b9b",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0/blob/6dfbcac9927d06283752c4defd4882cfe0d29666/addons/kaykit_space_base_bits/Assets/obj/cargo_A.obj"
+  },
+  {
+    "path": "addons/kaykit_space_base_bits/Assets/obj/spacebits_texture.png",
+    "sha256": "f19fe5ced42f72104a3c2e9f15d591622723695dd461a380691a8a21ebb01ae9",
+    "blob": "284370539ec8a98326a9deacc81079d0222c68a3",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0/blob/6dfbcac9927d06283752c4defd4882cfe0d29666/addons/kaykit_space_base_bits/Assets/obj/spacebits_texture.png"
+  }
+]
