@@ -7,7 +7,7 @@ namespace SpaceDrill.Core
         public const int Count = 100;
 
         // Clockwise from +Z. Spacing is the chord between adjacent bores, including 99–0.
-        public static (double X, double Z) Position(int boreIndex, double spacing = 2)
+        public static (double X, double Z) Position(int boreIndex, double spacing = 5)
         {
             if (boreIndex < 0 || boreIndex >= Count)
                 throw new ArgumentOutOfRangeException(nameof(boreIndex));

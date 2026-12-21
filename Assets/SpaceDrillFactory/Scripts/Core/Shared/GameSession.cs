@@ -7,6 +7,7 @@ namespace SpaceDrill.Core
     {
         readonly Balance balance;
         List<GameEvent> events;
+        readonly Action<int, long> onRelaySale;
 
         public WorldState State { get; }
 
@@ -14,6 +15,7 @@ namespace SpaceDrill.Core
         {
             this.balance = balance;
             State = new WorldState(balance);
+            onRelaySale = (source, item) => Emit(GameEventKind.RelaySold, source, item, balance.IcePrice);
         }
 
         public static GameSession Create(Balance balance)
@@ -28,10 +30,29 @@ namespace SpaceDrill.Core
         {
             State.Tick++;
             events = null;
+            if (input.Route.HasValue)
+                State.Relays.Configure(State, input.Slot, input.Route.Value);
+            State.Relays.Finish(State, onRelaySale);
             PickUp(input.PickupIndex);
             Sell(input.AtReceiver);
-            if (input.BoreIndex >= 0)
-                Mine(State.Bores[input.BoreIndex]);
+            // Snapshot before the debit. The last coin still consumes this tick.
+            bool payingDrill = input.Purchase == PurchaseKind.Drill && State.Coins > 0;
+            if (input.SellId > 0)
+                State.Shop.Sell(State, input.Slot, input.SellId);
+            else
+                State.Shop.Step(State, input.Purchase, input.Slot);
+
+            decimal rate = balance.DrillRate * (State.Shop.Upgraded ? balance.DrillFactor : 1m);
+            for (int i = 0; i < State.Bores.Count; ++i)
+            {
+                var bore = State.Bores[i];
+                var drill = State.Shop.Get(PurchaseKind.Drill, i);
+                bore.Rate = drill.Owned ? rate : balance.HandRate;
+                // A paused reservation holds its quote, not the player's hands.
+                if (drill.Owned || (input.BoreIndex == i && !(payingDrill && input.Slot == i)))
+                    Mine(bore);
+            }
+            State.Relays.Start(State);
 
             return new StepResult(events);
         }
@@ -39,7 +60,7 @@ namespace SpaceDrill.Core
         void PickUp(int index)
         {
             BoreState bore = index < 0 ? null : State.Bores[index];
-            IceItem item = bore != null && bore.OutputCount > 0 && State.BackpackCount < balance.BackpackCapacity
+            IceItem item = bore != null && bore.OutputCount > 0 && State.BackpackCount < State.BackpackCapacity
                 ? bore.Output.Peek() : default;
 
             if (State.Pickup.Ready(item.Id, balance.PickupTicks) && State.TryMove(item, bore))
