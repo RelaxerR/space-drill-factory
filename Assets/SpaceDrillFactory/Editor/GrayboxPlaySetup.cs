@@ -39,18 +39,31 @@ namespace SpaceDrillFactory.Editor
             var csv = AssetDatabase.LoadAssetAtPath<TextAsset>(ProfilePath);
             if (!camp || !csv) throw new InvalidOperationException("Graybox requires Camp and Balance.csv");
             CharacterBindings.Install(camp);
+            InstallShell(camp.transform.Find("Receiver"), "Bin", "ReceiverShell");
+            InstallShell(camp.transform.Find("Purifier"), "Base", "PurifierBase");
             var game = camp.AddComponent<GameBootstrap>();
             game.Profile = csv;
             game.HudKit = HudBindings.LoadKit();
             game.DrillArt = Required<GameObject>("Art/3D/AutoDrill/AutoDrill.prefab");
             game.SlotArt = Required<GameObject>("Art/3D/RelaySlot/RelaySlot.prefab");
+            game.IceChips = Required<Sprite>("Art/2D/VFX/KenneyParticlePack/ice-chips.png");
+            game.Sparkle = Required<Sprite>("Art/2D/VFX/KenneyParticlePack/event-sparkle.png");
             AudioClip Clip(string key) => Required<AudioClip>($"Audio/SFX/{key}.wav");
             game.Sounds = new FactoryClips
             {
                 Start = Clip("AutoDrill_Start"), Loop = Clip("AutoDrill_Loop"), Stop = Clip("AutoDrill_Stop"),
                 Payment = Clip("PaymentTick"), Complete = Clip("PurchaseComplete"), Refund = Clip("DrillRefund"),
-                Sale = Clip("ResourceSold"), Receive = Clip("CargoReceive"), Release = Clip("CargoRelease")
+                Sale = Clip("ResourceSold"), Receive = Clip("CargoReceive"), Release = Clip("CargoRelease"),
+                Crack = Clip("IceCrack"), Pickup = Clip("IcePickup"), Drop = Clip("IceDrop")
             };
+        }
+
+        static void InstallShell(Transform station, string block, string name)
+        {
+            var prefab = Required<GameObject>($"Art/3D/FactoryShells/{name}.prefab");
+            UnityEngine.Object.Instantiate(prefab, station, false).name = name;
+            // The original Bin still supplies the shared navy material to both production views.
+            station.Find(block).GetComponent<MeshRenderer>().enabled = false;
         }
 
         static T Required<T>(string relativePath) where T : UnityEngine.Object
