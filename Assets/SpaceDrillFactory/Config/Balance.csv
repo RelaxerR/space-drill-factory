@@ -1,0 +1,54 @@
+profile,key,value,unit,constraint,source,status
+draft01,simulation.hz,20,ticks_per_second,int>0,DAT02,draft
+draft01,layer.count,2,layers,int>1,GDD 4.1,draft
+draft01,layer.bores,100,bores_per_layer,int=100,GDD 4.1,rule
+draft01,layer.1.depth,12000,depth_units,int>0,GDD 9.5,draft
+draft01,layer.1.yield,8,items_per_bore,int>0,GDD 9.5,draft
+draft01,layer.2.depth,16000,depth_units,int>0,GDD 9.5,draft
+draft01,layer.2.yield,10,items_per_bore,int>0,GDD 9.5,draft
+draft01,mining.hand,1000,depth_units_per_second,int>0,GDD 5.1,draft
+draft01,mining.drill,1500,depth_units_per_second,int>0,GDD 5.3,draft
+draft01,capacity.bore,10,items,int>=max_yield,GDD 5.2,draft
+draft01,capacity.backpack,8,items,int>0,GDD 6.1,draft
+draft01,capacity.warehouse,24,items,int>0,GDD 7,draft
+draft01,manual.pickup,0.15,seconds_per_item,>0,ICE07,draft
+draft01,manual.sale,0.15,seconds_per_item,>0,ICE08,draft
+draft01,wallet.initial,0,coins,int>=0,EC02,draft
+draft01,payment.rate,10,coins_per_second,int>0,GDD 3.2,draft
+draft01,sale.ice,5,coins_per_item,int>0,GDD 9.2,draft
+draft01,sale.mineral,8,coins_per_item,int>0,GDD 9.2,draft
+draft01,sale.bioSample,9,coins_per_item,int>0,GDD 9.2,draft
+draft01,sale.refinedMineral,12,coins_per_item,int>sale.mineral,FIL04,draft
+draft01,drill.base,18,coins,int>0,GDD 9.2.1,draft
+draft01,drill.growth,1.2,ratio,>1,GDD 9.2.1,draft
+draft01,drill.refund,0.9,ratio,0<k<1,GDD 5.3,draft
+draft01,robot.base,8,coins,int>0,GDD 9.2.1,draft
+draft01,robot.growth,1.2,ratio,>1,GDD 9.2.1,draft
+draft01,filter.base,16,coins,int>0,GDD 9.2.1,draft
+draft01,filter.growth,1.25,ratio,>1,GDD 9.2.1,draft
+draft01,robot.capacity,3,items,int>1,GDD 6.2,draft
+draft01,filter.capacity,3,items,int>1,GDD 6.4,draft
+draft01,robot.transfer,0.75,seconds_per_item,>0,GDD 6.6,draft
+draft01,filter.transfer,1,seconds_per_item,>0,GDD 6.6,draft
+draft01,buffer.1.add,2,items,int>0,BUY08,draft
+draft01,buffer.1.cost,12,coins,int>0,BUY08,draft
+draft01,speed.drill.1.cost,25,coins,int>0,BUY05,draft
+draft01,speed.drill.1.factor,1.5,ratio,>1,BUY05,draft
+draft01,speed.robot.1.cost,20,coins,int>0,BUY06,draft
+draft01,speed.robot.1.factor,1.5,ratio,>1,BUY06,draft
+draft01,speed.filter.1.cost,20,coins,int>0,BUY07,draft
+draft01,speed.filter.1.factor,1.5,ratio,>1,BUY07,draft
+draft01,purifier.cost,20,coins,int>0,FIL01,draft
+draft01,purifier.duration,1.5,seconds_per_item,>0,FIL01,draft
+draft01,purifier.cycle,mineral|bioSample,item_sequence,alternating,FIL01,draft
+draft01,refiner.cost,24,coins,int>0,FIL04,draft
+draft01,refiner.duration,2,seconds_per_item,>0,FIL04,draft
+draft01,refiner.recipe,mineral>refinedMineral,item_mapping,one_to_one,FIL04,draft
+draft01,station.input,2,items,int>0,FIL01,draft
+draft01,station.output,1,items,int>0,FIL01,draft
+draft01,deposit.hand,0.5,items_per_second,>0,GDD 8.2,draft
+draft01,deposit.drill,1,items_per_second,>0,GDD 8.2,draft
+draft01,deposit.capacity,6,items,int>0,GDD 8.2,draft
+draft01,flight.base,60,coins,int>0,GDD 9.3,draft
+draft01,flight.growth,1.4,ratio,>1,GDD 9.3,draft
+draft01,flight.duration,4,seconds,>0,SEA07,draft

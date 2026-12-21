@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 512" width="720" height="512" role="img">
+  <defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#39566e"/></marker></defs>
+  <rect width="100%" height="100%" rx="12" fill="#f8fbfd"/>
+  <g font-family="Arial, sans-serif" fill="#16324a">
+    <text x="360" y="32" text-anchor="middle" font-size="22" font-weight="bold">Продвижение экспедиции</text>
+    <rect x="276.0" y="58.0" width="168" height="48" rx="9" fill="#e1eef6" stroke="#758da1" stroke-width="1.5"/>
+    <text x="360" y="88" text-anchor="middle" font-size="17" font-weight="normal">Бурение</text>
+    <rect x="276.0" y="134.0" width="168" height="48" rx="9" fill="#fff0d4" stroke="#758da1" stroke-width="1.5"/>
+    <text x="360" y="164" text-anchor="middle" font-size="17" font-weight="normal">100/100?</text>
+    <rect x="276.0" y="212.0" width="168" height="48" rx="9" fill="#e1eef6" stroke="#758da1" stroke-width="1.5"/>
+    <text x="360" y="242" text-anchor="middle" font-size="17" font-weight="normal">Обрушение</text>
+    <rect x="276.0" y="290.0" width="168" height="48" rx="9" fill="#fff0d4" stroke="#758da1" stroke-width="1.5"/>
+    <text x="360" y="320" text-anchor="middle" font-size="17" font-weight="normal">Океан?</text>
+    <rect x="66.0" y="362.0" width="168" height="48" rx="9" fill="#e1eef6" stroke="#758da1" stroke-width="1.5"/>
+    <text x="150" y="392" text-anchor="middle" font-size="17" font-weight="normal">Новый слой</text>
+    <rect x="486.0" y="362.0" width="168" height="48" rx="9" fill="#e1eef6" stroke="#758da1" stroke-width="1.5"/>
+    <text x="570" y="392" text-anchor="middle" font-size="17" font-weight="normal">Первый рейс</text>
+    <rect x="486.0" y="440.0" width="168" height="48" rx="9" fill="#e1eef6" stroke="#758da1" stroke-width="1.5"/>
+    <text x="570" y="470" text-anchor="middle" font-size="17" font-weight="normal">Заплыв</text>
+    <polyline points="360,106 360,134" fill="none" stroke="#39566e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <polyline points="276,158 150,158 150,82 276,82" fill="none" stroke="#39566e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <text x="211" y="151" text-anchor="middle" font-size="15" font-weight="normal">Нет</text>
+    <polyline points="360,182 360,212" fill="none" stroke="#39566e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <text x="385" y="202" text-anchor="middle" font-size="15" font-weight="normal">Да</text>
+    <polyline points="360,260 360,290" fill="none" stroke="#39566e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <polyline points="276,314 150,314 150,362" fill="none" stroke="#39566e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <text x="214" y="305" text-anchor="middle" font-size="15" font-weight="normal">Нет</text>
+    <polyline points="444,314 570,314 570,362" fill="none" stroke="#39566e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <text x="505" y="305" text-anchor="middle" font-size="15" font-weight="normal">Да</text>
+    <polyline points="66,386 35,386 35,52 360,52 360,58" fill="none" stroke="#39566e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <polyline points="570,410 570,440" fill="none" stroke="#39566e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+
+  </g>
+</svg>

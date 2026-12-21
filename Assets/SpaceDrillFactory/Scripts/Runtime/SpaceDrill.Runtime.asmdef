@@ -1,0 +1,9 @@
+{
+  "name": "SpaceDrill.Runtime",
+  "rootNamespace": "SpaceDrill.Runtime",
+  "references": [
+    "SpaceDrill.Core",
+    "UnityEngine.UI"
+  ],
+  "autoReferenced": true
+}

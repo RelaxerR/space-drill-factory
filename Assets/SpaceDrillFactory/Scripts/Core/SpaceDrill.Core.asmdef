@@ -1,0 +1,6 @@
+{
+  "name": "SpaceDrill.Core",
+  "rootNamespace": "SpaceDrill.Core",
+  "noEngineReferences": true,
+  "autoReferenced": true
+}

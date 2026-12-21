@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img">
+  <rect width="100%" height="100%" rx="12" fill="#f8fbfd"/>
+  <g font-family="Arial, sans-serif" fill="#16324a">
+    <text x="400" y="34" font-size="24" text-anchor="middle" font-weight="bold">План кольца на ледяном слое</text>
+    <circle cx="400" cy="320" r="235" fill="#dff3f8" stroke="#8fb9c9" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <line x1="400" y1="320" x2="635" y2="320" stroke="#57768b" stroke-dasharray="4 4"/>
+    <text x="517.5" y="308" font-size="15" text-anchor="middle" font-weight="normal">R ≈ 31,84 ед.</text>
+    <circle class="bore" cx="400.00000" cy="85.00000" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 001</title></circle>
+    <text x="400.0" y="66.0" font-size="15" text-anchor="middle" font-weight="normal">1</text>
+    <circle class="bore" cx="414.75577" cy="85.46372" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 002</title></circle>
+    <circle class="bore" cx="429.45331" cy="86.85305" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 003</title></circle>
+    <circle class="bore" cx="444.03461" cy="89.16250" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 004</title></circle>
+    <circle class="bore" cx="458.44212" cy="92.38296" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 005</title></circle>
+    <circle class="bore" cx="472.61899" cy="96.50172" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 006</title></circle>
+    <circle class="bore" cx="486.50927" cy="101.50253" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 007</title></circle>
+    <circle class="bore" cx="500.05813" cy="107.36564" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 008</title></circle>
+    <circle class="bore" cx="513.21211" cy="114.06793" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 009</title></circle>
+    <circle class="bore" cx="525.91930" cy="121.58294" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 010</title></circle>
+    <circle class="bore" cx="538.12953" cy="129.88101" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 011</title></circle>
+    <circle class="bore" cx="549.79464" cy="138.92939" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 012</title></circle>
+    <circle class="bore" cx="560.86857" cy="148.69237" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 013</title></circle>
+    <circle class="bore" cx="571.30763" cy="159.13143" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 014</title></circle>
+    <circle class="bore" cx="581.07061" cy="170.20536" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 015</title></circle>
+    <circle class="bore" cx="590.11899" cy="181.87047" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 016</title></circle>
+    <circle class="bore" cx="598.41706" cy="194.08070" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 017</title></circle>
+    <circle class="bore" cx="605.93207" cy="206.78789" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 018</title></circle>
+    <circle class="bore" cx="612.63436" cy="219.94187" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 019</title></circle>
+    <circle class="bore" cx="618.49747" cy="233.49073" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 020</title></circle>
+    <circle class="bore" cx="623.49828" cy="247.38101" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 021</title></circle>
+    <circle class="bore" cx="627.61704" cy="261.55788" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 022</title></circle>
+    <circle class="bore" cx="630.83750" cy="275.96539" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 023</title></circle>
+    <circle class="bore" cx="633.14695" cy="290.54669" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 024</title></circle>
+    <circle class="bore" cx="634.53628" cy="305.24423" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 025</title></circle>
+    <circle class="bore" cx="635.00000" cy="320.00000" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 026</title></circle>
+    <text x="659.0" y="325.0" font-size="15" text-anchor="middle" font-weight="normal">26</text>
+    <circle class="bore" cx="634.53628" cy="334.75577" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 027</title></circle>
+    <circle class="bore" cx="633.14695" cy="349.45331" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 028</title></circle>
+    <circle class="bore" cx="630.83750" cy="364.03461" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 029</title></circle>
+    <circle class="bore" cx="627.61704" cy="378.44212" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 030</title></circle>
+    <circle class="bore" cx="623.49828" cy="392.61899" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 031</title></circle>
+    <circle class="bore" cx="618.49747" cy="406.50927" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 032</title></circle>
+    <circle class="bore" cx="612.63436" cy="420.05813" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 033</title></circle>
+    <circle class="bore" cx="605.93207" cy="433.21211" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 034</title></circle>
+    <circle class="bore" cx="598.41706" cy="445.91930" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 035</title></circle>
+    <circle class="bore" cx="590.11899" cy="458.12953" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 036</title></circle>
+    <circle class="bore" cx="581.07061" cy="469.79464" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 037</title></circle>
+    <circle class="bore" cx="571.30763" cy="480.86857" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 038</title></circle>
+    <circle class="bore" cx="560.86857" cy="491.30763" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 039</title></circle>
+    <circle class="bore" cx="549.79464" cy="501.07061" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 040</title></circle>
+    <circle class="bore" cx="538.12953" cy="510.11899" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 041</title></circle>
+    <circle class="bore" cx="525.91930" cy="518.41706" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 042</title></circle>
+    <circle class="bore" cx="513.21211" cy="525.93207" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 043</title></circle>
+    <circle class="bore" cx="500.05813" cy="532.63436" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 044</title></circle>
+    <circle class="bore" cx="486.50927" cy="538.49747" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 045</title></circle>
+    <circle class="bore" cx="472.61899" cy="543.49828" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 046</title></circle>
+    <circle class="bore" cx="458.44212" cy="547.61704" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 047</title></circle>
+    <circle class="bore" cx="444.03461" cy="550.83750" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 048</title></circle>
+    <circle class="bore" cx="429.45331" cy="553.14695" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 049</title></circle>
+    <circle class="bore" cx="414.75577" cy="554.53628" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 050</title></circle>
+    <circle class="bore" cx="400.00000" cy="555.00000" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 051</title></circle>
+    <text x="400.0" y="584.0" font-size="15" text-anchor="middle" font-weight="normal">51</text>
+    <circle class="bore" cx="385.24423" cy="554.53628" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 052</title></circle>
+    <circle class="bore" cx="370.54669" cy="553.14695" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 053</title></circle>
+    <circle class="bore" cx="355.96539" cy="550.83750" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 054</title></circle>
+    <circle class="bore" cx="341.55788" cy="547.61704" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 055</title></circle>
+    <circle class="bore" cx="327.38101" cy="543.49828" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 056</title></circle>
+    <circle class="bore" cx="313.49073" cy="538.49747" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 057</title></circle>
+    <circle class="bore" cx="299.94187" cy="532.63436" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 058</title></circle>
+    <circle class="bore" cx="286.78789" cy="525.93207" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 059</title></circle>
+    <circle class="bore" cx="274.08070" cy="518.41706" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 060</title></circle>
+    <circle class="bore" cx="261.87047" cy="510.11899" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 061</title></circle>
+    <circle class="bore" cx="250.20536" cy="501.07061" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 062</title></circle>
+    <circle class="bore" cx="239.13143" cy="491.30763" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 063</title></circle>
+    <circle class="bore" cx="228.69237" cy="480.86857" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 064</title></circle>
+    <circle class="bore" cx="218.92939" cy="469.79464" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 065</title></circle>
+    <circle class="bore" cx="209.88101" cy="458.12953" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 066</title></circle>
+    <circle class="bore" cx="201.58294" cy="445.91930" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 067</title></circle>
+    <circle class="bore" cx="194.06793" cy="433.21211" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 068</title></circle>
+    <circle class="bore" cx="187.36564" cy="420.05813" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 069</title></circle>
+    <circle class="bore" cx="181.50253" cy="406.50927" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 070</title></circle>
+    <circle class="bore" cx="176.50172" cy="392.61899" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 071</title></circle>
+    <circle class="bore" cx="172.38296" cy="378.44212" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 072</title></circle>
+    <circle class="bore" cx="169.16250" cy="364.03461" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 073</title></circle>
+    <circle class="bore" cx="166.85305" cy="349.45331" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 074</title></circle>
+    <circle class="bore" cx="165.46372" cy="334.75577" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 075</title></circle>
+    <circle class="bore" cx="165.00000" cy="320.00000" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 076</title></circle>
+    <text x="141.0" y="325.00000000000006" font-size="15" text-anchor="middle" font-weight="normal">76</text>
+    <circle class="bore" cx="165.46372" cy="305.24423" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 077</title></circle>
+    <circle class="bore" cx="166.85305" cy="290.54669" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 078</title></circle>
+    <circle class="bore" cx="169.16250" cy="275.96539" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 079</title></circle>
+    <circle class="bore" cx="172.38296" cy="261.55788" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 080</title></circle>
+    <circle class="bore" cx="176.50172" cy="247.38101" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 081</title></circle>
+    <circle class="bore" cx="181.50253" cy="233.49073" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 082</title></circle>
+    <circle class="bore" cx="187.36564" cy="219.94187" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 083</title></circle>
+    <circle class="bore" cx="194.06793" cy="206.78789" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 084</title></circle>
+    <circle class="bore" cx="201.58294" cy="194.08070" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 085</title></circle>
+    <circle class="bore" cx="209.88101" cy="181.87047" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 086</title></circle>
+    <circle class="bore" cx="218.92939" cy="170.20536" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 087</title></circle>
+    <circle class="bore" cx="228.69237" cy="159.13143" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 088</title></circle>
+    <circle class="bore" cx="239.13143" cy="148.69237" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 089</title></circle>
+    <circle class="bore" cx="250.20536" cy="138.92939" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 090</title></circle>
+    <circle class="bore" cx="261.87047" cy="129.88101" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 091</title></circle>
+    <circle class="bore" cx="274.08070" cy="121.58294" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 092</title></circle>
+    <circle class="bore" cx="286.78789" cy="114.06793" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 093</title></circle>
+    <circle class="bore" cx="299.94187" cy="107.36564" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 094</title></circle>
+    <circle class="bore" cx="313.49073" cy="101.50253" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 095</title></circle>
+    <circle class="bore" cx="327.38101" cy="96.50172" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 096</title></circle>
+    <circle class="bore" cx="341.55788" cy="92.38296" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 097</title></circle>
+    <circle class="bore" cx="355.96539" cy="89.16250" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 098</title></circle>
+    <circle class="bore" cx="370.54669" cy="86.85305" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 099</title></circle>
+    <circle class="bore" cx="385.24423" cy="85.46372" r="3.8" fill="#204e69" stroke="#f8fbfd" stroke-width=".7"><title>Скважина 100</title></circle>
+    <path d="M70 621 v-10 h73.815 v10" fill="none" stroke="#16324a" stroke-width="2"/>
+    <text x="106.90764191680074" y="641" font-size="14" text-anchor="middle" font-weight="normal">10 ед. Unity</text>
+    <text x="70" y="685" font-size="22" text-anchor="start" font-weight="bold">100 позиций</text>
+    <text x="70" y="715" font-size="17" text-anchor="start" font-weight="normal">Угловой шаг — 3,6°</text>
+    <text x="70" y="741" font-size="17" text-anchor="start" font-weight="normal">Шаг между точками — 2 ед.</text>
+    <text x="70" y="767" font-size="17" text-anchor="start" font-weight="normal">Диаметр ≈ 63,67 ед.</text>
+    <text x="418" y="619" font-size="21" text-anchor="start" font-weight="bold">Пример геометрии</text>
+    <text x="418" y="645" font-size="17" text-anchor="start" font-weight="normal">Габариты и проходы уточняются</text>
+    <text x="418" y="670" font-size="17" text-anchor="start" font-weight="normal">в едином масштабе Unity.</text>
+    <text x="418" y="711" font-size="17" text-anchor="start" font-weight="normal">Игровая камера показывает</text>
+    <text x="418" y="736" font-size="17" text-anchor="start" font-weight="normal">часть кольца, общий план —</text>
+    <text x="418" y="761" font-size="17" text-anchor="start" font-weight="normal">при обрушении.</text>
+
+  </g>
+</svg>

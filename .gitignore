@@ -41,3 +41,18 @@ sysinfo.txt
 crashlytics-build.properties
 .DS_Store
 Thumbs.db
+
+# Local CI script cache
+__pycache__/
+*.pyc
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/
+fastlane/test_output/
+
+# Mobile signing material
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+*.p8
