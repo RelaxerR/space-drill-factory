@@ -11,6 +11,8 @@ from urllib.parse import quote
 SETTINGS = "ProjectSettings/ProjectSettings.asset"
 VERSION_LINE = re.compile(r"(?m)^  bundleVersion: (\d+\.\d+\.\d+)$")
 VERSION = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)")
+TASK_BRANCH = re.compile(r"(code|2d|3d|music|unity)/[1-9]\d*-[a-z0-9]+(?:-[a-z0-9]+){1,2}")
+RELEASE_BRANCH = re.compile(r"release/[1-9]\d*-[a-z0-9]+(?:-[a-z0-9]+){1,2}")
 
 
 def read_version(settings):
@@ -62,22 +64,32 @@ def pull_request(repo, number):
     if not number.isdecimal():
         raise ValueError("Invalid PR number")
     pull = api(f"repos/{repo}/pulls/{number}")
-    if pull["state"] != "open" or pull["base"]["ref"] != "main":
-        raise ValueError("Expected an open PR targeting main")
+    if pull["state"] != "open" or pull["base"]["ref"] not in {"main", "integration"}:
+        raise ValueError("Expected an open PR targeting integration or main")
     return pull
 
 
 def expected(repo, pull):
     file = contents(repo, pull["base"]["sha"], missing_ok=True)
     base = read_version(decode(file)) if file else "0.0.0"
-    return next_version(base, [label["name"] for label in pull["labels"]])
+    labels = {label["name"] for label in pull["labels"]}
+    if pull["base"]["ref"] == "main":
+        return next_version(base, labels)
+    if any(label.startswith("version:") for label in labels):
+        raise ValueError("version:* labels belong to a release PR targeting main")
+    if "sync:main" in labels:
+        if not pull["head"]["ref"].startswith("unity/"):
+            raise ValueError("Main synchronization is owned by the Unity integrator")
+        main_file = contents(repo, api(f"repos/{repo}/branches/main")["commit"]["sha"], missing_ok=True)
+        return read_version(decode(main_file)) if main_file else base
+    return base
 
 
 def bump(repo, number):
     # This command runs on the trusted base revision with a write token.
     # It reads the PR via REST and changes only bundleVersion, never runs PR code.
     pull = pull_request(repo, number)
-    if pull["head"]["repo"]["full_name"] != repo or pull["head"]["ref"] == "main":
+    if pull["base"]["ref"] != "main" or pull["head"]["repo"]["full_name"] != repo or not RELEASE_BRANCH.fullmatch(pull["head"]["ref"]):
         print("Fork PR: maintainer must apply the version on the PR branch")
         return
     version = expected(repo, pull)
@@ -105,6 +117,17 @@ def bump(repo, number):
 
 def check(repo, number, dispatch):
     pull = pull_request(repo, number)
+    branch = pull["head"]["ref"]
+    target = pull["base"]["ref"]
+    if pull["head"]["repo"]["full_name"] != repo:
+        raise ValueError("Use a reviewed branch in this repository for CI")
+    pattern = RELEASE_BRANCH if target == "main" else TASK_BRANCH
+    if not pattern.fullmatch(branch):
+        raise ValueError(f"Invalid branch name for PR targeting {target}: {branch}")
+    if target == "integration" and any(label["name"] == "sync:main" for label in pull["labels"]):
+        main_sha = api(f"repos/{repo}/branches/main")["commit"]["sha"]
+        if subprocess.run(["git", "merge-base", "--is-ancestor", main_sha, "HEAD"]).returncode:
+            raise ValueError("Sync branch must contain the current main revision")
     version = expected(repo, pull)
     actual = read_version(Path(SETTINGS).read_text())
     if dispatch:

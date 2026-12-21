@@ -1,7 +1,7 @@
 name: Unity CI
 on:
   pull_request:
-    branches: [main]
+    branches: [main, integration]
     types: [opened, reopened, synchronize, labeled, unlabeled, ready_for_review]
   workflow_dispatch:
     inputs:
