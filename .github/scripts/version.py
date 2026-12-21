@@ -23,7 +23,9 @@ def read_version(settings):
 
 
 def next_version(base, labels):
-    bumps = {"version:patch", "version:minor", "version:major"} & set(labels)
+    bumps = {label for label in labels if label.startswith("version:")}
+    if bumps - {"version:patch", "version:minor", "version:major"}:
+        raise ValueError("Unknown version:* label")
     if len(bumps) > 1:
         raise ValueError("Only one version:* label may be selected")
     match = VERSION.fullmatch(base)
@@ -85,12 +87,50 @@ def expected(repo, pull):
     return base
 
 
+def write_version(repo, branch, file, version):
+    if not RELEASE_BRANCH.fullmatch(branch):
+        raise ValueError("Only a release branch can receive a version commit")
+    text = decode(file)
+    if read_version(text) == version:
+        print(f"PR version already {version}")
+        return
+    updated = VERSION_LINE.sub(f"  bundleVersion: {version}", text)
+    api(f"repos/{repo}/contents/{SETTINGS}", method="PUT", payload={
+        "message": f"chore: set game version {version}",
+        "content": base64.b64encode(updated.encode()).decode(),
+        "sha": file["sha"],
+        "branch": branch
+    })
+    print(f"Updated {branch} to {version}")
+
+
+def prepare(repo, branch, sha):
+    # A bot push to an *open* PR requires approval to run its synchronize checks.
+    # Prepare the new branch first so opening the PR runs real checks on this commit.
+    if not RELEASE_BRANCH.fullmatch(branch):
+        raise ValueError("Expected a release branch")
+    owner = repo.split("/")[0]
+    path = f"repos/{repo}/pulls?state=open&base=main&head={quote(owner + ':' + branch, safe='')}"
+    if api(path):
+        print("PR already exists, leaving version selection to the PR event")
+        return
+    base = api(f"repos/{repo}/branches/main")["commit"]["sha"]
+    version = next_version(read_version(decode(contents(repo, base))), [])
+    if api(f"repos/{repo}/branches/integration")["commit"]["sha"] != sha:
+        raise ValueError("Create the release branch from current integration")
+    file = contents(repo, sha)
+    current = api(f"repos/{repo}/git/ref/heads/{branch}")["object"]["sha"]
+    if current != sha:
+        print("Release branch has advanced, skipping stale creation event")
+        return
+    write_version(repo, branch, file, version)
+
+
 def bump(repo, number):
-    # This command runs on the trusted base revision with a write token.
-    # It reads the PR via REST and changes only bundleVersion, never runs PR code.
+    # Both writers run from protected integration and read candidate files only as data.
     pull = pull_request(repo, number)
     if pull["base"]["ref"] != "main" or pull["head"]["repo"]["full_name"] != repo or not RELEASE_BRANCH.fullmatch(pull["head"]["ref"]):
-        print("Fork PR: maintainer must apply the version on the PR branch")
+        print("Only same-repository release branches targeting main can be versioned")
         return
     version = expected(repo, pull)
     file = contents(repo, pull["head"]["sha"])
@@ -100,19 +140,11 @@ def bump(repo, number):
         return
     head = pull["head"]["ref"]
     current = pull_request(repo, number)
-    if current["head"]["sha"] != pull["head"]["sha"] or expected(repo, current) != version:
+    if (current["base"]["ref"] != "main" or current["base"]["sha"] != pull["base"]["sha"]
+            or current["head"]["repo"]["full_name"] != repo or current["head"]["ref"] != head
+            or current["head"]["sha"] != pull["head"]["sha"] or expected(repo, current) != version):
         raise RuntimeError("PR changed while calculating version; rerun on newest revision")
-    updated = VERSION_LINE.sub(f"  bundleVersion: {version}", text)
-    api(f"repos/{repo}/contents/{SETTINGS}", method="PUT", payload={
-        "message": f"chore: set game version {version}",
-        "content": base64.b64encode(updated.encode()).decode(),
-        "sha": file["sha"],
-        "branch": head
-    })
-    # GITHUB_TOKEN pushes do not reliably trigger a follow-up PR run.
-    api(f"repos/{repo}/actions/workflows/unity-ci.yml/dispatches", method="POST",
-        payload={"ref": head, "inputs": {"pr_number": number}})
-    print(f"PR version updated to {version}; tests dispatched for PR head")
+    write_version(repo, head, file, version)
 
 
 def check(repo, number, dispatch):
@@ -148,7 +180,7 @@ def check(repo, number, dispatch):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=("bump", "check", "release", "local"))
+    parser.add_argument("command", choices=("prepare", "bump", "check", "release", "local"))
     parser.add_argument("--pr", default="")
     parser.add_argument("--dispatch", action="store_true")
     parser.add_argument("--base")
@@ -174,6 +206,8 @@ def main():
             raise ValueError("Build number outside Android range")
         with open(os.environ["GITHUB_OUTPUT"], "a") as file:
             file.write(f"version={version}\nbuild={build}\n")
+    elif args.command == "prepare":
+        prepare(os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_REF_NAME"], os.environ["GITHUB_SHA"])
     elif args.command == "bump":
         bump(os.environ["GITHUB_REPOSITORY"], args.pr)
     else:

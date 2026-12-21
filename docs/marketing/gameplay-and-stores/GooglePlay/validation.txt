@@ -1,0 +1,24 @@
+Space Drill Factory · 0.0.3 (301) · Google Play · ru-RU
+title: 19/30
+short-description: 58/80
+full-description: 806/4000
+icon.png alt: 68/140
+feature-graphic.png alt: 100/140
+phone/01-drill.png alt: 95/140
+phone/02-sale.png alt: 62/140
+phone/03-backpack.png alt: 92/140
+phone/04-auto-drill.png alt: 88/140
+phone/05-relay.png alt: 95/140
+icon.png: 512×512 RGBA32 580288 B
+feature-graphic.png: 1024×500 RGB24 272754 B
+../concept/feature-graphic-v2.png: 1024×500 RGB24 531411 B
+phone/01-drill.png: 1242×2208 RGB24 466766 B
+Pass/01-Drill.png → RGB 1080×1920 matches at (81,238); SHA-256 RGB24 d60062d68f838a38123d64523aad96c7f084875b0635865043ca9f381c2da4d0
+phone/02-sale.png: 1242×2208 RGB24 468053 B
+Pass/02-Sale.png → RGB 1080×1920 matches at (81,238); SHA-256 RGB24 c467c3354b66fbd3a1e5dc0647d99ad3628ceff2218a29217eb85d9121cecdcb
+phone/03-backpack.png: 1242×2208 RGB24 462699 B
+Pass/03b-Upgrade.png → RGB 1080×1920 matches at (81,238); SHA-256 RGB24 40a337d69e0fa5a485d01612424775c31c3a3ea110b8ddfb97d4a186fcf56220
+phone/04-auto-drill.png: 1242×2208 RGB24 689504 B
+Pass/04b-Installed.png → RGB 1080×1920 matches at (81,238); SHA-256 RGB24 1bee1d0832319900a12dd3adccb341bcee0d63e545049527bbd9c05b6e015bbe
+phone/05-relay.png: 1242×2208 RGB24 470942 B
+05c-Factory.png → RGB 1080×1920 matches at (81,238); SHA-256 RGB24 fe119e5d6266caacde45ac0d9e218ea29a9de97bd2ac3668b3dc262fe615f926
