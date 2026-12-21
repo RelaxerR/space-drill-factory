@@ -40,7 +40,7 @@ python3 -m unittest discover -s .github/scripts -p 'test_*.py'
 
 ## Подключение секретов
 
-Android-ключ создан отдельно для этой игры с явного разрешения владельца. Четыре Android Actions Secrets настроены. Unity и Apple signing secrets ещё необходимо подключить. Вводить их нужно через GitHub Settings → Secrets and variables → Actions или безопасный ввод GitHub CLI. Значения не помещать в файлы репозитория, чаты или логи.
+Android-ключ создан отдельно для этой игры с явного разрешения владельца. Четыре Android Actions Secrets настроены. UNITY_LICENSE, UNITY_EMAIL и UNITY_PASSWORD добавлены. Apple signing secrets ещё необходимо подключить. Вводить их нужно через GitHub Settings → Secrets and variables → Actions или безопасный ввод GitHub CLI. Значения не помещать в файлы репозитория, чаты или логи.
 
 ### Unity
 
