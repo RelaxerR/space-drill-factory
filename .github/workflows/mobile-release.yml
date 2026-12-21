@@ -63,7 +63,7 @@ jobs:
           unityVersion: 6000.5.1f1
           cliVersion: v0.1.83
           targetPlatform: Android
-          androidTargetSdkVersion: AndroidApiLevel36
+          androidTargetSdkVersion: '36'
           buildName: SpaceDrillFactory
           versioning: Custom
           version: ${{ needs.metadata.outputs.version }}
