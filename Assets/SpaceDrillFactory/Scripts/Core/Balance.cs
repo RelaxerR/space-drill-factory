@@ -5,7 +5,7 @@ using System.IO;
 
 namespace SpaceDrill.Core
 {
-    // The manual loop consumes only the first layer of the active profile.
+    // The prototype uses the first layer and the active equipment profile.
     public sealed class Balance
     {
         public int Hz { get; }
@@ -19,6 +19,24 @@ namespace SpaceDrill.Core
         public int InitialCoins { get; }
         public int IcePrice { get; }
 
+        public float Pitch { get; private set; }
+        public IReadOnlyList<int> BackpackCosts { get; private set; } = Array.Empty<int>();
+        public IReadOnlyList<int> BackpackSizes { get; private set; } = Array.Empty<int>();
+        public int PaymentRate { get; private set; }
+        public int DrillBase { get; private set; }
+        public int RobotBase { get; private set; }
+        public int FilterBase { get; private set; }
+        public decimal DrillGrowth { get; private set; }
+        public decimal RobotGrowth { get; private set; }
+        public decimal FilterGrowth { get; private set; }
+        public decimal DrillRefund { get; private set; }
+        public int DrillUpgradeCost { get; private set; }
+        public decimal DrillFactor { get; private set; }
+        public int DrillRate { get; private set; }
+        public int RobotCapacity { get; private set; }
+        public int TransferTicks { get; private set; }
+
+        // Manual-only test fixtures have no payment rate and cannot buy machines.
         public Balance(int hz, int depth, int yield, int handRate, int boreCapacity,
             int backpackCapacity, int pickupTicks, int saleTicks, int initialCoins, int icePrice)
         {
@@ -75,6 +93,15 @@ namespace SpaceDrill.Core
                 return n;
             }
 
+            decimal Ratio(string key, bool refund = false)
+            {
+                if (!values.TryGetValue(key, out var raw) ||
+                    !decimal.TryParse(raw, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var n)
+                    || (refund ? n <= 0 || n >= 1 : n <= 1))
+                    throw new FormatException($"Missing or invalid {key}");
+                return n;
+            }
+
             int hz = Number("simulation.hz");
             int Ticks(string key)
             {
@@ -88,9 +115,38 @@ namespace SpaceDrill.Core
             if (Number("layer.bores") != BoreRing.Count)
                 throw new FormatException("layer.bores does not match the ring.");
 
-            return new Balance(hz, Number("layer.1.depth"), Number("layer.1.yield"), Number("mining.hand"),
+            var profileData = new Balance(hz, Number("layer.1.depth"), Number("layer.1.yield"), Number("mining.hand"),
                 Number("capacity.bore"), Number("capacity.backpack"), Ticks("manual.pickup"),
-                Ticks("manual.sale"), Number("wallet.initial", 0), Number("sale.ice"));
+                Ticks("manual.sale"), Number("wallet.initial", 0), Number("sale.ice"))
+            {
+                Pitch = Number("layer.bore.pitch"),
+                BackpackCosts = Array.AsReadOnly(new[] { Number("backpack.1.cost"), Number("backpack.2.cost"), Number("backpack.3.cost") }),
+                BackpackSizes = Array.AsReadOnly(new[] { Number("backpack.1.capacity"), Number("backpack.2.capacity"), Number("backpack.3.capacity") }),
+                PaymentRate = Number("payment.rate"),
+                DrillBase = Number("drill.base"),
+                RobotBase = Number("robot.base"),
+                FilterBase = Number("filter.base"),
+                DrillGrowth = Ratio("drill.growth"),
+                RobotGrowth = Ratio("robot.growth"),
+                FilterGrowth = Ratio("filter.growth"),
+                DrillRefund = Ratio("drill.refund", true),
+                DrillUpgradeCost = Number("speed.drill.1.cost"),
+                DrillFactor = Ratio("speed.drill.1.factor"),
+                DrillRate = Number("mining.drill"),
+                RobotCapacity = Number("robot.capacity", 2),
+                TransferTicks = Ticks("robot.transfer")
+            };
+            int previous = profileData.BackpackCapacity;
+            foreach (int size in profileData.BackpackSizes)
+            {
+                if (size <= previous) throw new FormatException("Backpack upgrades must increase capacity.");
+                previous = size;
+            }
+            decimal fastest = profileData.DrillRate * profileData.DrillFactor;
+            decimal step = Math.Min(profileData.Depth, decimal.Ceiling(fastest / hz));
+            if (decimal.Ceiling(step * profileData.Yield / profileData.Depth) > profileData.BoreCapacity)
+                throw new FormatException("One upgraded drill step must fit an empty output.");
+            return profileData;
         }
     }
 }

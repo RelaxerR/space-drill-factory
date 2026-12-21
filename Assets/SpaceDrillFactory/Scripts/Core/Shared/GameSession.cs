@@ -7,6 +7,7 @@ namespace SpaceDrill.Core
     {
         readonly Balance balance;
         List<GameEvent> events;
+        readonly Action<GameEventKind, IceItem, int> onRelayEvent;
 
         public WorldState State { get; }
 
@@ -14,6 +15,8 @@ namespace SpaceDrill.Core
         {
             this.balance = balance;
             State = new WorldState(balance);
+            onRelayEvent = (kind, item, relay) => Emit(kind, item.BoreId, item.Id,
+                kind == GameEventKind.RelaySold ? balance.IcePrice : 0, relay);
         }
 
         public static GameSession Create(Balance balance)
@@ -28,18 +31,53 @@ namespace SpaceDrill.Core
         {
             State.Tick++;
             events = null;
+            if (input.Route.HasValue)
+                State.Relays.Configure(State, input.Slot, input.Route.Value);
+            State.Relays.Finish(State, onRelayEvent);
             PickUp(input.PickupIndex);
             Sell(input.AtReceiver);
-            if (input.BoreIndex >= 0)
-                Mine(State.Bores[input.BoreIndex]);
+            // Snapshot before the debit. The last coin still consumes this tick.
+            bool payingDrill = input.Purchase == PurchaseKind.Drill && State.Coins > 0;
+            Trade(input);
+
+            decimal rate = balance.DrillRate * (State.Shop.Upgraded ? balance.DrillFactor : 1m);
+            for (int i = 0; i < State.Bores.Count; ++i)
+            {
+                var bore = State.Bores[i];
+                var drill = State.Shop.Get(PurchaseKind.Drill, i);
+                bore.Rate = drill.Owned ? rate : balance.HandRate;
+                // A paused reservation holds its quote, not the player's hands.
+                if (drill.Owned || (input.BoreIndex == i && !(payingDrill && input.Slot == i)))
+                    Mine(bore);
+            }
+            State.Relays.Start(State, onRelayEvent);
 
             return new StepResult(events);
+        }
+
+        void Trade(TickInput input)
+        {
+            // Isolate the shop transaction from any cargo sold earlier in this tick.
+            long before = State.Coins;
+            if (input.SellId > 0)
+            {
+                if (State.Shop.Sell(State, input.Slot, input.SellId))
+                    Emit(GameEventKind.DrillRefund, input.Slot, coins: State.Coins - before);
+                return;
+            }
+
+            State.Shop.Step(State, input.Purchase, input.Slot);
+            long paid = before - State.Coins;
+            if (paid <= 0) return;
+            bool completed = State.Shop.Get(input.Purchase, input.Slot).Owned;
+            int bore = input.Purchase == PurchaseKind.Drill ? input.Slot : -1;
+            Emit(completed ? GameEventKind.PurchaseComplete : GameEventKind.PaymentTick, bore, coins: paid);
         }
 
         void PickUp(int index)
         {
             BoreState bore = index < 0 ? null : State.Bores[index];
-            IceItem item = bore != null && bore.OutputCount > 0 && State.BackpackCount < balance.BackpackCapacity
+            IceItem item = bore != null && bore.OutputCount > 0 && State.BackpackCount < State.BackpackCapacity
                 ? bore.Output.Peek() : default;
 
             if (State.Pickup.Ready(item.Id, balance.PickupTicks) && State.TryMove(item, bore))
@@ -74,10 +112,10 @@ namespace SpaceDrill.Core
             }
         }
 
-        void Emit(GameEventKind kind, int boreId, long itemId = 0, int coins = 0)
+        void Emit(GameEventKind kind, int boreId, long itemId = 0, long coins = 0, int relayIndex = -1)
         {
             events ??= new List<GameEvent>();
-            events.Add(new GameEvent(State.Tick, kind, boreId, itemId, coins));
+            events.Add(new GameEvent(State.Tick, kind, boreId, itemId, coins, relayIndex));
         }
     }
 }

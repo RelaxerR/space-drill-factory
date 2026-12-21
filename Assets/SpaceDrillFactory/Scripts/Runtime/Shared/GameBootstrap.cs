@@ -10,11 +10,19 @@ namespace SpaceDrill.Runtime
         const float PickupRadius = 1.48f;
         public TextAsset Profile;
         public HudAssets HudKit;
+        public GameObject DrillArt, SlotArt;
+        public FactoryClips Sounds;
 
         readonly Transform[] bores = new Transform[BoreRing.Count];
         Transform scientist, receiver, sellPad;
         GrayboxProductionView view;
         GrayboxMovement movement;
+        EquipmentView equipment;
+        FactoryAudio effects;
+        DrillMotorAudio motors;
+        FactoryInteraction factory;
+        int nearbyBore = -1;
+        int lastWorked = -1;
         ExpeditionHud hud;
         GameSession session;
         Balance balance;
@@ -39,6 +47,7 @@ namespace SpaceDrill.Runtime
                 bores[i] = Child(ring, $"Bore_{i:000}");
 
             var camp = Root("Camp");
+            GrayboxLayout.Apply(camp, bores, balance.Pitch);
             scientist = Child(camp, "Scientist");
             receiver = Child(camp, "Receiver");
             sellPad = Child(camp, "SellPad");
@@ -61,11 +70,16 @@ namespace SpaceDrill.Runtime
 
             movement = gameObject.AddComponent<GrayboxMovement>();
             movement.Initialize(scientist, Root("Main Camera").GetComponent<Camera>(),
-                Root("Overview").GetComponent<Camera>());
+                Root("Overview").GetComponent<Camera>(), balance.Pitch);
             view = gameObject.AddComponent<GrayboxProductionView>();
             view.Initialize(scientist, bores, receiver, ice, balance.Depth);
+            equipment = gameObject.AddComponent<EquipmentView>();
+            equipment.Initialize(bores, ice, (float)balance.DrillFactor, DrillArt, SlotArt);
+            effects = new FactoryAudio(camp, Sounds, scientist, equipment);
+            motors = new DrillMotorAudio(camp, Sounds.Start, Sounds.Loop, Sounds.Stop);
+            factory = new FactoryInteraction(State, bores, equipment, scientist);
             hud = gameObject.AddComponent<ExpeditionHud>();
-            hud.Initialize(balance, movement, HudKit, sellPad);
+            hud.Initialize(balance, movement, HudKit, sellPad, factory);
             enabled = true;
             Present(0);
         }
@@ -77,63 +91,121 @@ namespace SpaceDrill.Runtime
             return child;
         }
 
-        void OnApplicationPause(bool value) { paused = value; ticks = 0; }
-        void OnApplicationFocus(bool value) { unfocused = !value; ticks = 0; }
+        bool Suspended => paused || unfocused || movement.IsOverview || Time.timeScale == 0;
+
+        void OnApplicationPause(bool value) { paused = value; ResetInput(value); }
+        void OnApplicationFocus(bool value) { unfocused = !value; ResetInput(!value); }
+        void OnDisable() => SetAudioState(true);
+        void OnDestroy() => motors?.Cleanup();
+
+        void ResetInput(bool cancel)
+        {
+            ticks = 0;
+            if (cancel) factory?.Cancel();
+            if (cancel) SetAudioState(true);
+        }
+
+        void SetAudioState(bool suspended)
+        {
+            effects?.SetPaused(suspended);
+            motors?.Render(State, bores, scientist, State.Shop.Upgraded ? (float)balance.DrillFactor : 1f, suspended);
+        }
 
         void Update()
         {
-            if (paused || unfocused || movement.IsOverview || Time.timeScale == 0)
+            if (Suspended)
             {
                 ticks = 0;
+                SetAudioState(true);
                 Present(0);
                 return;
             }
 
+            effects.SetPaused(false);
             ticks += (double)Time.deltaTime * balance.Hz;
             while (ticks >= 1)
             {
                 ticks--;
                 SelectTarget();
                 int source = Nearest(PickupRadius, true);
-                var result = session.Step(new TickInput(TargetIndex, source, AtReceiver));
+                var manual = TargetIndex >= 0 ? State.Bores[TargetIndex] : null;
+                int depth = manual?.Depth ?? 0;
+                var result = session.Step(factory.Read(source, AtReceiver));
+                if (manual != null && manual.Depth > depth) lastWorked = TargetIndex;
                 foreach (var change in result.Events)
+                {
                     hud.Notify(change);
+                    effects.Notify(change);
+                }
             }
+            SetAudioState(false);
             Present(Time.deltaTime);
         }
 
         void Present(float dt)
         {
             SelectTarget();
-            bool pickingUp = TargetIndex < 0 && State.BackpackCount < balance.BackpackCapacity &&
+            bool pickingUp = TargetIndex < 0 && State.BackpackCount < State.BackpackCapacity &&
                 Nearest(PickupRadius, true) >= 0;
-            bool selling = State.BackpackCount > 0;
-            int next = selling || TargetIndex >= 0 ? -1 : Nearest(float.PositiveInfinity, false);
-            if (!selling && State.CompletedCount == BoreRing.Count)
-                next = Nearest(float.PositiveInfinity, true);
-            var destination = selling ? sellPad : next >= 0 ? bores[next] : null;
+            bool full = State.BackpackCount >= State.BackpackCapacity;
+            int stock = lastWorked >= 0 && State.Bores[lastWorked].OutputCount > 0
+                ? lastWorked : Nearest(float.PositiveInfinity, true);
+            int next = InterruptedOrNearest();
+            bool selling = full || (State.BackpackCount > 0 && TargetIndex < 0 && stock < 0);
+            var destination = selling ? sellPad : stock >= 0 ? bores[stock] : next >= 0 ? bores[next] : null;
+            string hint = !selling && stock >= 0 ? "Заберите лёд" : null;
+            bool interrupted = next >= 0 && State.Bores[next].Depth > 0;
+            if (!selling && stock < 0 && next >= 0 && !interrupted && TargetIndex < 0)
+            {
+                var guide = factory.Guide(out hint);
+                if (guide) destination = guide;
+            }
             var direction = destination ? destination.position - scientist.position : Vector3.zero;
+            equipment.Render(State, dt);
             view.Render(State, TargetIndex, AtReceiver, dt);
-            view.Guide(scientist.position, TargetIndex < 0 && !AtReceiver && !pickingUp ? direction : Vector3.zero);
-            hud.Refresh(State, TargetIndex, AtReceiver, pickingUp, direction, dt);
+            view.Guide(scientist.position, (TargetIndex < 0 || full) && !AtReceiver && !pickingUp ? direction : Vector3.zero);
+            hud.Refresh(State, TargetIndex, AtReceiver, pickingUp, direction, dt, hint);
+        }
+
+        int InterruptedOrNearest()
+        {
+            if (lastWorked >= 0 && !State.Bores[lastWorked].Complete &&
+                !State.Shop.Get(PurchaseKind.Drill, lastWorked).Owned)
+                return lastWorked;
+
+            int best = -1;
+            float limit = float.PositiveInfinity;
+            for (int i = 0; i < bores.Length; ++i)
+            {
+                var bore = State.Bores[i];
+                if (bore.Depth == 0 || bore.Complete || State.Shop.Get(PurchaseKind.Drill, i).Owned) continue;
+                float distance = DistanceSquared(bores[i]);
+                if (distance >= limit) continue;
+                best = i;
+                limit = distance;
+            }
+            return best >= 0 ? best : Nearest(float.PositiveInfinity, false);
         }
 
         void SelectTarget()
         {
             AtReceiver = DistanceSquared(sellPad) <= 1.2f * 1.2f || DistanceSquared(receiver) <= 1.65f * 1.65f;
-            if (TargetIndex < 0 || DistanceSquared(bores[TargetIndex]) > WorkRadius * WorkRadius ||
-                State.Bores[TargetIndex].Complete)
-                TargetIndex = Nearest(WorkRadius, false);
+            if (nearbyBore < 0 || DistanceSquared(bores[nearbyBore]) > WorkRadius * WorkRadius ||
+                (State.Bores[nearbyBore].Complete && !State.Shop.Get(PurchaseKind.Drill, nearbyBore).Owned))
+                nearbyBore = Nearest(WorkRadius, false, true);
+            factory.Select(nearbyBore, AtReceiver);
+            TargetIndex = factory.HandActive ? factory.Slot : -1;
         }
 
-        int Nearest(float radius, bool pickup)
+        int Nearest(float radius, bool pickup, bool interact = false)
         {
             int best = -1;
             float limit = radius * radius;
             for (int i = 0; i < bores.Length; i++)
             {
                 var bore = State.Bores[i];
-                if (pickup ? bore.OutputCount == 0 : bore.Complete) continue;
+                if (pickup ? bore.OutputCount == 0 :
+                    (State.Shop.Get(PurchaseKind.Drill, i).Owned ? !interact : bore.Complete)) continue;
                 float distance = DistanceSquared(bores[i]);
                 if (distance >= limit) continue;
                 best = i;

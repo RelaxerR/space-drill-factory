@@ -14,8 +14,15 @@ namespace SpaceDrill.Tests
         public void ActiveTableDefinesPlayableManualLoop()
         {
             var b = Balance.Parse(Csv);
-            Assert.That(b.BackpackCapacity, Is.GreaterThanOrEqualTo(b.Yield));
+            Assert.That(b.Pitch, Is.EqualTo(5));
+            Assert.That(b.BackpackCapacity, Is.EqualTo(2));
+            Assert.That(b.BackpackSizes, Is.EqualTo(new[] { 4, 8, 10 }));
+            Assert.That(b.Yield, Is.EqualTo(8));
             Assert.That(b.BoreCapacity, Is.GreaterThanOrEqualTo(b.Yield));
+            var larger = Balance.Parse(Csv.Replace(",capacity.backpack,2,", ",capacity.backpack,3,"));
+            Assert.That(larger.BackpackCapacity, Is.EqualTo(3));
+            Assert.That(larger.BoreCapacity, Is.EqualTo(b.BoreCapacity));
+            Assert.That(larger.Yield, Is.EqualTo(b.Yield));
             Assert.That(b.IcePrice, Is.Positive);
             Assert.That(b.PickupTicks, Is.Positive);
             Assert.That(b.SaleTicks, Is.Positive);
