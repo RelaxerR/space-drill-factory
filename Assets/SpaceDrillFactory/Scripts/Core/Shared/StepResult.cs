@@ -9,7 +9,12 @@ namespace SpaceDrill.Core
         IcePickedUp,
         CargoSold,
         RelaySold,
-        BoreCompleted
+        BoreCompleted,
+        PaymentTick,
+        PurchaseComplete,
+        DrillRefund,
+        CargoReceive,
+        CargoRelease
     }
 
     public readonly struct GameEvent
@@ -18,15 +23,20 @@ namespace SpaceDrill.Core
         public GameEventKind Kind { get; }
         public int BoreId { get; }
         public long ItemId { get; }
-        public int Coins { get; }
+        // Magnitude of this transaction, including just the last debit on completion.
+        public long Coins { get; }
+        readonly int relay;
+        public int RelayIndex => relay - 1;
 
-        internal GameEvent(long tick, GameEventKind kind, int boreId, long itemId = 0, int coins = 0)
+        internal GameEvent(long tick, GameEventKind kind, int boreId, long itemId = 0, long coins = 0,
+            int relayIndex = -1)
         {
             Tick = tick;
             Kind = kind;
             BoreId = boreId;
             ItemId = itemId;
             Coins = coins;
+            relay = relayIndex + 1;
         }
     }
 

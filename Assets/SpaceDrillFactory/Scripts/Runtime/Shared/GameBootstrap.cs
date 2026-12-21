@@ -10,12 +10,16 @@ namespace SpaceDrill.Runtime
         const float PickupRadius = 1.48f;
         public TextAsset Profile;
         public HudAssets HudKit;
+        public GameObject DrillArt, SlotArt;
+        public FactoryClips Sounds;
 
         readonly Transform[] bores = new Transform[BoreRing.Count];
         Transform scientist, receiver, sellPad;
         GrayboxProductionView view;
         GrayboxMovement movement;
         EquipmentView equipment;
+        FactoryAudio effects;
+        DrillMotorAudio motors;
         FactoryInteraction factory;
         int nearbyBore = -1;
         int lastWorked = -1;
@@ -70,7 +74,9 @@ namespace SpaceDrill.Runtime
             view = gameObject.AddComponent<GrayboxProductionView>();
             view.Initialize(scientist, bores, receiver, ice, balance.Depth);
             equipment = gameObject.AddComponent<EquipmentView>();
-            equipment.Initialize(bores, ice, (float)balance.DrillFactor);
+            equipment.Initialize(bores, ice, (float)balance.DrillFactor, DrillArt, SlotArt);
+            effects = new FactoryAudio(camp, Sounds, scientist, equipment);
+            motors = new DrillMotorAudio(camp, Sounds.Start, Sounds.Loop, Sounds.Stop);
             factory = new FactoryInteraction(State, bores, equipment, scientist);
             hud = gameObject.AddComponent<ExpeditionHud>();
             hud.Initialize(balance, movement, HudKit, sellPad, factory);
@@ -85,18 +91,37 @@ namespace SpaceDrill.Runtime
             return child;
         }
 
-        void OnApplicationPause(bool value) { paused = value; ticks = 0; if (value) factory?.Cancel(); }
-        void OnApplicationFocus(bool value) { unfocused = !value; ticks = 0; if (!value) factory?.Cancel(); }
+        bool Suspended => paused || unfocused || movement.IsOverview || Time.timeScale == 0;
+
+        void OnApplicationPause(bool value) { paused = value; ResetInput(value); }
+        void OnApplicationFocus(bool value) { unfocused = !value; ResetInput(!value); }
+        void OnDisable() => SetAudioState(true);
+        void OnDestroy() => motors?.Cleanup();
+
+        void ResetInput(bool cancel)
+        {
+            ticks = 0;
+            if (cancel) factory?.Cancel();
+            if (cancel) SetAudioState(true);
+        }
+
+        void SetAudioState(bool suspended)
+        {
+            effects?.SetPaused(suspended);
+            motors?.Render(State, bores, scientist, State.Shop.Upgraded ? (float)balance.DrillFactor : 1f, suspended);
+        }
 
         void Update()
         {
-            if (paused || unfocused || movement.IsOverview || Time.timeScale == 0)
+            if (Suspended)
             {
                 ticks = 0;
+                SetAudioState(true);
                 Present(0);
                 return;
             }
 
+            effects.SetPaused(false);
             ticks += (double)Time.deltaTime * balance.Hz;
             while (ticks >= 1)
             {
@@ -108,8 +133,12 @@ namespace SpaceDrill.Runtime
                 var result = session.Step(factory.Read(source, AtReceiver));
                 if (manual != null && manual.Depth > depth) lastWorked = TargetIndex;
                 foreach (var change in result.Events)
+                {
                     hud.Notify(change);
+                    effects.Notify(change);
+                }
             }
+            SetAudioState(false);
             Present(Time.deltaTime);
         }
 

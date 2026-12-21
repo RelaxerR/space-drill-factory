@@ -23,11 +23,12 @@ namespace SpaceDrill.Core
         internal RelayState(int transferTicks) => this.transferTicks = transferTicks;
 
         // Only this transfer can dequeue the head. Reconfiguration leaves it in place.
-        internal void Start()
+        internal bool Start()
         {
-            if (Moving || Count == 0) return;
+            if (Moving || Count == 0) return false;
             ActiveDirection = Direction;
             remaining = transferTicks;
+            return true;
         }
 
         internal bool Finish()
@@ -94,23 +95,27 @@ namespace SpaceDrill.Core
                 Get(slot).Direction = direction;
         }
 
-        internal void Finish(WorldState world, Action<int, long> sold)
+        internal void Finish(WorldState world, Action<GameEventKind, IceItem, int> emit)
         {
             if (second.Finish())
             {
                 long total = checked(world.Coins + balance.IcePrice);
                 var item = second.Cargo.Dequeue();
                 world.Coins = total;
-                sold(item.BoreId, item.Id);
+                emit(GameEventKind.RelaySold, item, -1);
             }
 
             // The first relay is the only writer to the second queue. Its active
             // transfer reserves the free place until delivery, even if rerouted.
             if (first.Finish() && Installed(world, 1))
-                second.Cargo.Enqueue(first.Cargo.Dequeue());
+            {
+                var item = first.Cargo.Dequeue();
+                second.Cargo.Enqueue(item);
+                emit(GameEventKind.CargoReceive, item, 1);
+            }
         }
 
-        internal void Start(WorldState world)
+        internal void Start(WorldState world, Action<GameEventKind, IceItem, int> emit)
         {
             SelectSource(world);
             bool hasFirst = Installed(world, 0);
@@ -122,19 +127,23 @@ namespace SpaceDrill.Core
             first.Broken = hasFirst && !cycle && (!toSecond || !toReceiver);
             second.Broken = hasSecond && !cycle && !toReceiver;
 
-            if (toReceiver) second.Start();
+            // Release follows the start of the flight. Ownership stays in the FIFO until delivery.
+            if (toReceiver && second.Start())
+                emit(GameEventKind.CargoRelease, second.Cargo.Peek(), 1);
             if (!toSecond || cycle) return;
 
             var source = world.Bores[SourceIndex];
             if (first.Count < balance.RobotCapacity && source.OutputCount > 0)
             {
-                first.Cargo.Enqueue(source.Output.Dequeue());
+                var item = source.Output.Dequeue();
+                first.Cargo.Enqueue(item);
+                emit(GameEventKind.CargoReceive, item, 0);
                 if (source.Complete && source.OutputCount == 0) SelectSource(world);
             }
 
             // An installed but unconfigured receiver can still buffer cargo.
-            if (hasSecond && second.Count < balance.RobotCapacity)
-                first.Start();
+            if (hasSecond && second.Count < balance.RobotCapacity && first.Start())
+                emit(GameEventKind.CargoRelease, first.Cargo.Peek(), 0);
         }
     }
 }
