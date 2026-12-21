@@ -20,6 +20,6 @@
 The semantic version is `PlayerSettings.bundleVersion` in `ProjectSettings/ProjectSettings.asset`. Ordinary integration PRs keep it unchanged. Main release PRs increase it automatically.
 
 - First release is **0.0.1**. Default release PR bump is patch. Apply `version:minor` for an intentional feature milestone, or `version:major` only after the owner approves a major release. A release PR must have at most one `version:*` label.
-- The PR version workflow computes and updates the version of the release branch based on main and the label. CI checks it. Do not hard-code or reset the version in gameplay code or setup tools. After release, sync main into integration via the Unity integrator PR with `sync:main`.
+- Push the new `release/*` branch from current integration. Wait for **PR version** to prepare the patch and fast-forward to the remote branch before opening the draft PR. Apply any approved version label while still in draft, wait for the version commit, then mark ready. Verify **Unity CI Required** on the latest PR head. Do not hard-code or reset the version in gameplay code or setup tools. After release, sync main into integration via the Unity integrator PR with `sync:main`.
 - Merge into main triggers signed Android APK publication to GitHub Releases and iOS export/sign/upload to TestFlight. Use a separate numeric build number. Production store submission is separate.
 - See [CI/CD](docs/CI-CD.md). Never put signing keys, credentials or licenses in Git, logs, or task comments.
