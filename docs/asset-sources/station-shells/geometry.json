@@ -1,0 +1,116 @@
+{
+  "ReceiverShell": {
+    "source": "cargo_A.obj",
+    "original": {
+      "vertices": 82,
+      "uvs": 164,
+      "normals": 46,
+      "triangles": 128,
+      "coincident_triangles": 24,
+      "minimum": [
+        -0.25,
+        0.0,
+        -0.26025
+      ],
+      "maximum": [
+        0.25,
+        0.520001,
+        0.26025
+      ],
+      "size": [
+        0.5,
+        0.520001,
+        0.5205
+      ]
+    },
+    "adapted": {
+      "vertices": 48,
+      "uvs": 32,
+      "normals": 38,
+      "triangles": 80,
+      "coincident_triangles": 0,
+      "minimum": [
+        -0.775,
+        0.0,
+        -0.605
+      ],
+      "maximum": [
+        0.775,
+        0.7,
+        0.605
+      ],
+      "size": [
+        1.55,
+        0.7,
+        1.21
+      ]
+    },
+    "scale": [
+      3.1,
+      1.4,
+      2.324687800192123
+    ],
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "PurifierBase": {
+    "source": "basemodule_A.obj",
+    "original": {
+      "vertices": 351,
+      "uvs": 816,
+      "normals": 131,
+      "triangles": 586,
+      "coincident_triangles": 0,
+      "minimum": [
+        -1.175961,
+        -2e-06,
+        -1.0
+      ],
+      "maximum": [
+        1.072221,
+        1.0,
+        1.175961
+      ],
+      "size": [
+        2.248182,
+        1.000002,
+        2.175961
+      ]
+    },
+    "adapted": {
+      "vertices": 351,
+      "uvs": 394,
+      "normals": 131,
+      "triangles": 586,
+      "coincident_triangles": 0,
+      "minimum": [
+        -0.73,
+        0.0,
+        -0.8
+      ],
+      "maximum": [
+        0.73,
+        0.5,
+        0.8
+      ],
+      "size": [
+        1.46,
+        0.5,
+        1.6
+      ]
+    },
+    "scale": [
+      0.6494136150898815,
+      0.499999000002,
+      0.7353072964083456
+    ],
+    "origin": [
+      -0.05186999999999997,
+      -2e-06,
+      0.08798050000000002
+    ]
+  }
+}
