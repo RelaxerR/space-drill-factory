@@ -11,7 +11,7 @@ from urllib.parse import quote
 SETTINGS = "ProjectSettings/ProjectSettings.asset"
 VERSION_LINE = re.compile(r"(?m)^  bundleVersion: (\d+\.\d+\.\d+)$")
 VERSION = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)")
-TASK_BRANCH = re.compile(r"(code|2d|3d|music|unity)/[1-9]\d*-[a-z0-9]+(?:-[a-z0-9]+){1,2}")
+TASK_BRANCH = re.compile(r"(code|2d|3d|music|unity|qa|gd)/[1-9]\d*-[a-z0-9]+(?:-[a-z0-9]+){1,2}")
 RELEASE_BRANCH = re.compile(r"release/[1-9]\d*-[a-z0-9]+(?:-[a-z0-9]+){1,2}")
 
 

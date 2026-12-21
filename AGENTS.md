@@ -5,10 +5,11 @@
 - [Team workflow](docs/TeamWorkflow.md) — permanent roles, branch names, integration and file ownership.
 - [Technical architecture](docs/TechnicalArchitecture.md), [Development plan](docs/DevelopmentPlan.md), [GDD](docs/GDD.md), [FeatureList](docs/FeatureList.md), [GitHub Project](https://github.com/users/RelaxerR/projects/8).
 - Use Unity 6000.5.1f1. Work only on the task requested in your assigned role. Preserve other agents' changes and Unity .meta files.
+- For substantive assigned work, divide independent parts among multiple GPT-6.3 Astra High subagents. The permanent chat coordinates, validates evidence, combines changes and owns the final PR.
 
 ## Work and integration
 
-- Start from the current `integration` revision in an isolated branch/worktree named `<prefix>/<GitHub issue number>-<2–3 English words separated by hyphens>`. The specialist prefixes are `code/`, `2d/`, `3d/`, `music/`. The Unity integrator uses `unity/`; only its release branches use `release/`.
+- Start from the current `integration` revision in an isolated branch/worktree named `<prefix>/<GitHub issue number>-<2–3 English words separated by hyphens>`. The specialist prefixes are `code/`, `2d/`, `3d/`, `music/`, `qa/`, `gd/`. The Unity integrator uses `unity/`; only its release branches use `release/`.
 - Specialist agents open PRs into `integration`. The Unity integration agent reviews and merges those PRs, owns final scenes and prefab links, and opens the release PR into `main`. Never commit or push directly into protected branches, force-push or delete them.
 - Run relevant Unity EditMode and PlayMode tests before opening a PR. Require a passing **Unity CI Required** check on the latest revision. Check actual artifacts and integrate only verified results. Update PR branch from its target when needed.
 - Use GitHub issue numbers and the source task IDs and acceptance criteria in [ProjectBacklog](docs/ProjectBacklog.json). Update progress with evidence. For external assets preserve the source, license and commercial-use conditions.
