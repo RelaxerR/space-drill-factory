@@ -165,7 +165,6 @@ jobs:
           mapfile -t projects < <(find build/iOS -type d -name Unity-iPhone.xcodeproj)
           [[ "${#projects[@]}" == 1 ]]
           export_dir="$(dirname "${projects[0]}")"
-          python3 .github/scripts/ios_compliance.py "$export_dir/Info.plist"
           tar -czf ios-project.tar.gz -C "$export_dir" .
       - uses: actions/upload-artifact@v4
         with:
@@ -189,7 +188,9 @@ jobs:
       - name: Prepare Xcode export
         run: |
           mkdir -p "$RUNNER_TEMP/ios-project"
-          tar -xzf ios-project.tar.gz -C "$RUNNER_TEMP/ios-project"
+          # GameCI's Linux container exports root-owned files. Configure the runner-owned copy before signing.
+          tar --no-same-owner -xzf ios-project.tar.gz -C "$RUNNER_TEMP/ios-project"
+          python3 .github/scripts/ios_compliance.py "$RUNNER_TEMP/ios-project/Info.plist"
       - name: Import Apple distribution signing assets
         env:
           IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
