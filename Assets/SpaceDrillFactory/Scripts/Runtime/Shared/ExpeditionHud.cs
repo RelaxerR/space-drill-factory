@@ -63,7 +63,7 @@ namespace SpaceDrill.Runtime
             soldTimer = 1.6f;
         }
 
-        public void Refresh(WorldState state, int index, bool selling, Vector3 direction, float dt)
+        public void Refresh(WorldState state, int index, bool selling, bool pickingUp, Vector3 direction, float dt)
         {
             var safe = Screen.safeArea;
             float scale = Mathf.Min((safe.width - 16) / 720f, safe.height / 820f);
@@ -82,12 +82,13 @@ namespace SpaceDrill.Runtime
             bool loaded = state.BackpackCount > 0;
             bool clearing = state.CompletedCount == BoreRing.Count && !loaded;
             bool done = clearing && direction == Vector3.zero;
-            bool guide = !map && index < 0 && (!selling || !loaded && soldTimer <= 0) && !done;
+            bool guide = !map && !pickingUp && index < 0 && (!selling || !loaded && soldTimer <= 0) && !done;
             pointer.gameObject.SetActive(guide);
             pointer.localRotation = Quaternion.Euler(0, 0, -Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg);
             action.alignment = guide ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter;
             progress.localScale = new Vector3(index < 0 || map ? 0 : (float)state.Bores[index].Depth / balance.Depth, 1, 1);
             if (map) action.text = "Обзор кольца    /    Пауза";
+            else if (pickingUp) action.text = "Подбираем лёд…";
             else if (selling && soldTimer > 0) action.text = $"Продажа льда    +{sold} мон.";
             else if (selling && loaded) action.text = "Выгрузка льда";
             else if (index >= 0)

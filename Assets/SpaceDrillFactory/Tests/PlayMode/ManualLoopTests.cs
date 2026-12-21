@@ -80,9 +80,21 @@ namespace SpaceDrill.Tests
                 Assert.That(state.Tick, Is.EqualTo(tick));
                 movement.IsOverview = false;
 
-                for (int i = 0; i < 300 && (!bore.Complete || bore.OutputCount > 0); i++)
+                Time.captureDeltaTime = 1f / profile.Hz;
+                for (int i = 0; i < 600 && !bore.Complete; i++)
                     yield return null;
                 Assert.That(bore.Complete, Is.True);
+                Assert.That(bore.OutputCount, Is.Positive);
+                var pointer = camp.transform.Find("Expedition/Instruments/Direction");
+                for (int i = 0; i <= profile.PickupTicks && bore.OutputCount > 0; i++)
+                {
+                    Assert.That(pointer.gameObject.activeSelf, Is.False, "Wait for the last pickup");
+                    Assert.That(GameObject.Find("Camp/Route"), Is.Null);
+                    yield return null;
+                }
+                Assert.That(pointer.gameObject.activeSelf, Is.True);
+                Assert.That(GameObject.Find("Camp/Route"), Is.Not.Null);
+                Time.captureDeltaTime = .1f;
                 Assert.That(state.CompletedCount, Is.EqualTo(1));
                 Assert.That(state.BackpackCount, Is.EqualTo(profile.Yield));
                 Assert.That(ActiveChildren(pack), Is.EqualTo(state.BackpackCount));

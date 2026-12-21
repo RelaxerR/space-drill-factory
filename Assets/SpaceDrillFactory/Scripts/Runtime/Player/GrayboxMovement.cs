@@ -153,8 +153,10 @@ namespace SpaceDrill.Runtime
         {
             // Preserve the graybox camera angles. Stop panning before the outer edge
             // so adjacent bores stay visible even on tall portrait displays.
-            local.orthographicSize = Mathf.Max(5.4f, 3.5f / local.aspect);
-            Vector3 target = Vector3.ClampMagnitude(player.position, 34f);
+            // At the shore the pack can extend another metre beyond the player's pivot.
+            float edge = Mathf.InverseLerp(33f, 37f, player.position.magnitude);
+            local.orthographicSize = Mathf.Max(5.4f, 3.5f / local.aspect) + edge * .8f / local.aspect;
+            Vector3 target = Vector3.ClampMagnitude(player.position, 34.5f);
             local.transform.position = target - local.transform.forward * 24f;
 
             Rect safe = Screen.safeArea;

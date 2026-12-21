@@ -103,6 +103,8 @@ namespace SpaceDrill.Runtime
         void Present(float dt)
         {
             SelectTarget();
+            bool pickingUp = TargetIndex < 0 && State.BackpackCount < balance.BackpackCapacity &&
+                Nearest(PickupRadius, true) >= 0;
             bool selling = State.BackpackCount > 0;
             int next = selling || TargetIndex >= 0 ? -1 : Nearest(float.PositiveInfinity, false);
             if (!selling && State.CompletedCount == BoreRing.Count)
@@ -110,8 +112,8 @@ namespace SpaceDrill.Runtime
             var destination = selling ? sellPad : next >= 0 ? bores[next] : null;
             var direction = destination ? destination.position - scientist.position : Vector3.zero;
             view.Render(State, TargetIndex, AtReceiver, dt);
-            view.Guide(scientist.position, TargetIndex < 0 && !AtReceiver ? direction : Vector3.zero);
-            hud.Refresh(State, TargetIndex, AtReceiver, direction, dt);
+            view.Guide(scientist.position, TargetIndex < 0 && !AtReceiver && !pickingUp ? direction : Vector3.zero);
+            hud.Refresh(State, TargetIndex, AtReceiver, pickingUp, direction, dt);
         }
 
         void SelectTarget()

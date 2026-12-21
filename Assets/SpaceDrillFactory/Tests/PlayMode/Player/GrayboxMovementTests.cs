@@ -131,6 +131,8 @@ namespace SpaceDrill.Tests
             Assert.That(local.enabled, Is.True);
             Assert.That(overview.enabled, Is.False);
             AssertInView(local, start);
+            // Turning towards the centre puts the backpack outside the player's radius.
+            AssertInView(local, start + Vector3.right * .95f + Vector3.up * 2.5f);
             AssertInView(local, new Vector3(31.77f, 0, 2));
             AssertInView(local, new Vector3(31.77f, 0, -2));
         }
