@@ -23,7 +23,9 @@ def read_version(settings):
 
 
 def next_version(base, labels):
-    bumps = {"version:patch", "version:minor", "version:major"} & set(labels)
+    bumps = {label for label in labels if label.startswith("version:")}
+    if bumps - {"version:patch", "version:minor", "version:major"}:
+        raise ValueError("Unknown version:* label")
     if len(bumps) > 1:
         raise ValueError("Only one version:* label may be selected")
     match = VERSION.fullmatch(base)
@@ -90,7 +92,7 @@ def bump(repo, number):
     # It reads the PR via REST and changes only bundleVersion, never runs PR code.
     pull = pull_request(repo, number)
     if pull["base"]["ref"] != "main" or pull["head"]["repo"]["full_name"] != repo or not RELEASE_BRANCH.fullmatch(pull["head"]["ref"]):
-        print("Fork PR: maintainer must apply the version on the PR branch")
+        print("Only same-repository release branches targeting main can be versioned")
         return
     version = expected(repo, pull)
     file = contents(repo, pull["head"]["sha"])
@@ -100,7 +102,9 @@ def bump(repo, number):
         return
     head = pull["head"]["ref"]
     current = pull_request(repo, number)
-    if current["head"]["sha"] != pull["head"]["sha"] or expected(repo, current) != version:
+    if (current["base"]["ref"] != "main" or current["base"]["sha"] != pull["base"]["sha"]
+            or current["head"]["repo"]["full_name"] != repo or current["head"]["ref"] != head
+            or current["head"]["sha"] != pull["head"]["sha"] or expected(repo, current) != version):
         raise RuntimeError("PR changed while calculating version; rerun on newest revision")
     updated = VERSION_LINE.sub(f"  bundleVersion: {version}", text)
     api(f"repos/{repo}/contents/{SETTINGS}", method="PUT", payload={
