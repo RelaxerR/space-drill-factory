@@ -38,7 +38,10 @@ namespace SpaceDrillFactory.Editor
             var camp = Array.Find(roots, root => root.name == "Camp");
             var csv = AssetDatabase.LoadAssetAtPath<TextAsset>(ProfilePath);
             if (!camp || !csv) throw new InvalidOperationException("Graybox requires Camp and Balance.csv");
-            camp.AddComponent<GameBootstrap>().Profile = csv;
+            CharacterBindings.Install(camp);
+            var game = camp.AddComponent<GameBootstrap>();
+            game.Profile = csv;
+            game.HudKit = HudBindings.LoadKit();
         }
     }
 }
