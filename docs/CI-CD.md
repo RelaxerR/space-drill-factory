@@ -82,4 +82,10 @@ Android-ключ создан отдельно для этой игры с яв�
 
 Сценарий подписи устанавливает временную связку ключей на macOS runner, сверяет команду и идентификатор профиля, удаляет signing assets после сборки. Fastlane загружает IPA в TestFlight. После загрузки отдельно убедиться, что обработка сборки завершилась и выбранные тестеры получили доступ.
 
-Источники — [Unity Test Runner](https://game.ci/docs/github/test-runner/), [GameCI iOS deployment](https://game.ci/docs/github/deployment/ios/), [GitHub workflow triggers](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow).
+### Экспортная декларация TestFlight
+
+Для офлайн-версии 0.0.1 (101) владелец подтвердил, что приложение не использует шифрование, требующее экспортной документации. Ответ сохранён вручную в App Store Connect. Для следующих сборок этой реализации [скрипт экспорта](../.github/scripts/ios_compliance.py) записывает в корневой `Info.plist` приложения булево `ITSAppUsesNonExemptEncryption=false` перед упаковкой проекта Xcode. Если в экспорте уже указан другой ответ, сборка останавливается. Перед отправкой Fastlane проверяет идентификатор приложения и значение ключа в архиве Xcode и подписанном IPA.
+
+При добавлении или изменении сетевых функций, криптографии либо сторонних SDK с такими возможностями **до выпуска повторно согласовать ответ с владельцем**. Зафиксировать решение в задаче, обновить декларацию, проверки и этот раздел. Если Apple требует документы, подготовить их в App Store Connect. После следующего выпуска проверить статус обработки и доступность сборки в TestFlight, записать результат в [#94](https://github.com/RelaxerR/space-drill-factory/issues/94).
+
+Источники — [Apple, экспортная декларация для бета-сборок](https://developer.apple.com/help/app-store-connect/test-a-beta-version/provide-export-compliance-information-for-beta-builds/), [Unity Test Runner](https://game.ci/docs/github/test-runner/), [GameCI iOS deployment](https://game.ci/docs/github/deployment/ios/), [GitHub workflow triggers](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow).

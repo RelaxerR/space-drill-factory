@@ -164,7 +164,9 @@ jobs:
         run: |
           mapfile -t projects < <(find build/iOS -type d -name Unity-iPhone.xcodeproj)
           [[ "${#projects[@]}" == 1 ]]
-          tar -czf ios-project.tar.gz -C "$(dirname "${projects[0]}")" .
+          export_dir="$(dirname "${projects[0]}")"
+          python3 .github/scripts/ios_compliance.py "$export_dir/Info.plist"
+          tar -czf ios-project.tar.gz -C "$export_dir" .
       - uses: actions/upload-artifact@v4
         with:
           name: ios-project-${{ needs.metadata.outputs.version }}
