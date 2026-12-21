@@ -3,7 +3,8 @@
   "rootNamespace": "SpaceDrill.Tests",
   "references": [
     "SpaceDrill.Core",
-    "SpaceDrill.Runtime"
+    "SpaceDrill.Runtime",
+    "UnityEngine.UI"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"
