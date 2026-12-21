@@ -45,8 +45,14 @@ jobs:
           for key in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
             if [[ -z "${!key}" ]]; then echo "::error::Missing $key"; exit 1; fi
           done
+      # The editor image includes its own SDKs. Make room for its unpacked layers.
+      - name: Free space for the Unity Android image
+        if: runner.environment == 'github-hosted'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/local/.ghcup
+          df -h /
       - name: Build Android
-        uses: game-ci/unity-builder@v4
+        uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
@@ -55,7 +61,9 @@ jobs:
         with:
           projectPath: .
           unityVersion: 6000.5.1f1
+          cliVersion: v0.1.83
           targetPlatform: Android
+          androidTargetSdkVersion: AndroidApiLevel36
           buildName: SpaceDrillFactory
           versioning: Custom
           version: ${{ needs.metadata.outputs.version }}
@@ -132,8 +140,13 @@ jobs:
           if [[ -z "$UNITY_EMAIL" || -z "$UNITY_PASSWORD" || ( -z "$UNITY_LICENSE" && -z "$UNITY_SERIAL" ) ]]; then
             echo "::error::Unity CI license is missing"; exit 1
           fi
+      - name: Free space for the Unity iOS image
+        if: runner.environment == 'github-hosted'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/local/.ghcup
+          df -h /
       - name: Export Xcode project
-        uses: game-ci/unity-builder@v4
+        uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
@@ -142,6 +155,7 @@ jobs:
         with:
           projectPath: .
           unityVersion: 6000.5.1f1
+          cliVersion: v0.1.83
           targetPlatform: iOS
           buildName: SpaceDrillFactory
           versioning: Custom
@@ -159,6 +173,7 @@ jobs:
   testflight:
     name: TestFlight
     needs: [metadata, ios]
+    environment: testflight
     runs-on: macos-latest
     timeout-minutes: 60
     steps:

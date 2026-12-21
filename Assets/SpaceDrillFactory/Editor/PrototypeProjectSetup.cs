@@ -6,7 +6,7 @@ namespace SpaceDrillFactory.Editor
 {
     public static class PrototypeProjectSetup
     {
-        private const string DevelopmentApplicationId = "com.relaxerr.spacedrillfactory";
+        private const string MobileApplicationId = "com.relaxerrgames.spacedrillfactory";
 
         [MenuItem("Tools/Space Drill Factory/Apply prototype project settings")]
         public static void Configure()
@@ -23,8 +23,9 @@ namespace SpaceDrillFactory.Editor
             PlayerSettings.defaultIsNativeResolution = false;
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.resizableWindow = true;
-            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, DevelopmentApplicationId);
-            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, DevelopmentApplicationId);
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, MobileApplicationId);
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, MobileApplicationId);
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             EditorSettings.serializationMode = SerializationMode.ForceText;
             AssetDatabase.SaveAssets();
             Debug.Log("Space Drill Factory prototype project settings configured.");
