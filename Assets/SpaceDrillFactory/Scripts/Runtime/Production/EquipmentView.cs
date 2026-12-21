@@ -16,7 +16,7 @@ namespace SpaceDrill.Runtime
 
         sealed class Station
         {
-            public Transform Slot, Robot, Cargo, Plus, Deposit;
+            public Transform Slot, Robot, Cargo, Plus, Deposit, Axis;
             public Quaternion Forward = Quaternion.identity;
             public MeshRenderer Rim, Left, Right;
             public readonly List<Transform> Cubes = new();
@@ -32,7 +32,8 @@ namespace SpaceDrill.Runtime
 
         public Transform Slot(int index) => stations[index].Slot;
 
-        public void Initialize(Transform[] bores, GameObject iceTemplate, float drillFactor)
+        public void Initialize(Transform[] bores, GameObject iceTemplate, float drillFactor,
+            GameObject drillArt, GameObject slotArt)
         {
             ice = iceTemplate;
             upgradeFactor = drillFactor;
@@ -53,8 +54,15 @@ namespace SpaceDrill.Runtime
             drillTemplate = source.Find("DrillSocket/AutoDrill");
             // All clones inherit this before activation, even when bought under the player.
             drillTemplate.GetComponent<BoxCollider>().isTrigger = true;
-            // The chassis hides the screw from above. Put a matching index on its top dial.
-            Stripe(drillTemplate.Find("Auger"), navy, new Vector3(0, 1.78f, .1f),
+            // Dress the inactive template once. Every purchase keeps the actor's
+            // collider and Output socket, as well as the status lamp on the lid.
+            var lamp = drillTemplate.Find("Lamp").GetComponent<MeshRenderer>();
+            foreach (var part in drillTemplate.GetComponentsInChildren<MeshRenderer>(true))
+                part.enabled = part == lamp;
+            var model = Instantiate(drillArt, drillTemplate, false).transform;
+            model.name = "Model";
+            // The motor obscures the screw from above. Its rotating index follows the real auger.
+            Stripe(model.Find("Auger"), navy, new Vector3(0, 1.78f, .1f),
                 new Vector3(.075f, .02f, .2f));
 
             // Slots share the same scene name. Order the dressed relays from the source,
@@ -67,7 +75,7 @@ namespace SpaceDrill.Runtime
             slots.Sort((a, b) => (a.position - source.position).sqrMagnitude.CompareTo(
                 (b.position - source.position).sqrMagnitude));
             for (int i = 0; i < slots.Count; i++)
-                stations[i] = Prepare(slots[i]);
+                stations[i] = Prepare(slots[i], slotArt);
 
             // Continue the line across the unused processing stations to the receiver.
             sourceTag = Mark(source.position, aqua);
@@ -84,7 +92,7 @@ namespace SpaceDrill.Runtime
             }
         }
 
-        Station Prepare(Transform slot)
+        Station Prepare(Transform slot, GameObject slotArt)
         {
             var robot = slot.Find("RobotSocket/RobotPenguin");
             var cargo = robot.Find("CargoSocket");
@@ -92,16 +100,25 @@ namespace SpaceDrill.Runtime
             if (sample) sample.gameObject.SetActive(false);
             robot.GetComponent<BoxCollider>().isTrigger = true;
             robot.gameObject.SetActive(false);
+            // Keep the original RobotSocket, including the robot and its live cargo.
+            slot.Find("Base").GetComponent<MeshRenderer>().enabled = false;
+            slot.Find("Socket").GetComponent<MeshRenderer>().enabled = false;
+            var model = Instantiate(slotArt, slot, false).transform;
+            model.name = "Model";
             var station = new Station
             {
                 Slot = slot, Robot = robot, Cargo = cargo,
                 Plus = Instantiate(transform.Find("BuyPad/Symbol"), slot, false),
-                Rim = slot.Find("Base").GetComponent<MeshRenderer>(),
+                Axis = model.Find("Axis"),
+                Rim = Stripe(slot, gold, new Vector3(1.04f, .015f, 0),
+                    new Vector3(.83f, .025f, .8f)).GetComponent<MeshRenderer>(),
                 Left = slot.Find("Axis-1").GetComponent<MeshRenderer>(),
                 Right = slot.Find("Axis1").GetComponent<MeshRenderer>()
             };
+            station.Plus.localPosition = Vector3.up * .05f;
+            station.Plus.localScale = Vector3.one * .75f;
             foreach (var stroke in station.Plus.GetComponentsInChildren<MeshRenderer>(true))
-                stroke.sharedMaterial = navy;
+                stroke.sharedMaterial = gold;
             // Keep the two arms of the platform arrow readable beside a loaded robot.
             Stripe(slot, navy, new Vector3(1.04f, .035f, 0), new Vector3(.73f, .05f, .7f));
             slot.gameObject.SetActive(true);
@@ -138,7 +155,7 @@ namespace SpaceDrill.Runtime
                     drill.Model = i == RelayNetwork.SourceBore ? drillTemplate
                         : Instantiate(drillTemplate, drill.Socket, false);
                     drill.Model.name = "AutoDrill";
-                    drill.Auger = drill.Model.Find("Auger");
+                    drill.Auger = drill.Model.Find("Model/Auger");
                     drill.Lamp = drill.Model.Find("Lamp").GetComponent<MeshRenderer>();
                 }
                 if (!drill.Model.gameObject.activeSelf) drill.Model.gameObject.SetActive(true);
@@ -169,6 +186,10 @@ namespace SpaceDrill.Runtime
             bool off = offer.Owned && relay.Direction == RelayDirection.Off;
             var heading = relay.Direction == RelayDirection.Back ? Quaternion.Euler(0, 180, 0)
                 : off ? Quaternion.identity : station.Forward;
+            // The platform shows the selected route even while the robot finishes
+            // a delivery in its previous direction. The side badge stays visible under cargo.
+            station.Axis.gameObject.SetActive(!off);
+            station.Axis.localRotation = heading;
             var tint = !offer.Owned ? gold : relay.Broken || relay.Cycle ? orange : mint;
             Tint(station.Rim, relay.Blocked ? gold : tint);
             Arm(station.Left, -1);

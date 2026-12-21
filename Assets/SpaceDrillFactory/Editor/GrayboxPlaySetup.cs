@@ -42,6 +42,22 @@ namespace SpaceDrillFactory.Editor
             var game = camp.AddComponent<GameBootstrap>();
             game.Profile = csv;
             game.HudKit = HudBindings.LoadKit();
+            game.DrillArt = Required<GameObject>("Art/3D/AutoDrill/AutoDrill.prefab");
+            game.SlotArt = Required<GameObject>("Art/3D/RelaySlot/RelaySlot.prefab");
+            AudioClip Clip(string key) => Required<AudioClip>($"Audio/SFX/{key}.wav");
+            game.Sounds = new FactoryClips
+            {
+                Start = Clip("AutoDrill_Start"), Loop = Clip("AutoDrill_Loop"), Stop = Clip("AutoDrill_Stop"),
+                Payment = Clip("PaymentTick"), Complete = Clip("PurchaseComplete"), Refund = Clip("DrillRefund"),
+                Sale = Clip("ResourceSold"), Receive = Clip("CargoReceive"), Release = Clip("CargoRelease")
+            };
+        }
+
+        static T Required<T>(string relativePath) where T : UnityEngine.Object
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>("Assets/SpaceDrillFactory/" + relativePath);
+            if (!asset) throw new InvalidOperationException($"Missing factory asset: {relativePath}");
+            return asset;
         }
     }
 }
