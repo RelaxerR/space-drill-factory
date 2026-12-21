@@ -14,7 +14,7 @@ permissions:
   pull-requests: read
   checks: write
 concurrency:
-  group: unity-ci-${{ github.event.pull_request.number || inputs.pr_number }}
+  group: unity-ci-${{ github.event_name }}-${{ github.event.pull_request.number || inputs.pr_number }}
   cancel-in-progress: true
 jobs:
   version:
@@ -85,7 +85,7 @@ jobs:
           path: test-results/${{ matrix.mode }}
           if-no-files-found: warn
   required:
-    name: Unity CI Required
+    name: ${{ github.event_name == 'pull_request' && 'Unity CI Required' || 'Unity CI Diagnostic' }}
     if: always()
     needs: [version, tests]
     runs-on: ubuntu-latest

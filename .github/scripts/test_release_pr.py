@@ -21,6 +21,8 @@ class ReleasePRTests(unittest.TestCase):
         self.writes = []
         self.reads = 0
         self.race = None
+        self.integration = self.branch_tip = "head"
+        self.open_prs = []
         client = patch.object(version, "api", side_effect=self.request)
         client.start()
         self.addCleanup(client.stop)
@@ -30,6 +32,14 @@ class ReleasePRTests(unittest.TestCase):
         if method != "GET":
             self.writes.append((method, path, payload))
             return {}
+        if path == prefix + "pulls?state=open&base=main&head=team%3Arelease%2F117-test-version":
+            return self.open_prs
+        if path == prefix + "branches/main":
+            return {"commit": {"sha": "base"}}
+        if path == prefix + "branches/integration":
+            return {"commit": {"sha": self.integration}}
+        if path == prefix + "git/ref/heads/release/117-test-version":
+            return {"object": {"sha": self.branch_tip}}
         if path == prefix + "pulls/117":
             self.reads += 1
             if self.reads == 2 and self.race:
@@ -40,15 +50,35 @@ class ReleasePRTests(unittest.TestCase):
         text = self.head if path.endswith("=head") else self.settings
         return {"sha": "blob", "content": base64.b64encode(text.encode()).decode()}
 
-    def test_patch_changes_only_settings_on_release_branch_then_tests_new_revision(self):
+    def test_branch_creation_prepares_patch_and_opening_pr_does_not_rewrite_it(self):
+        version.prepare(self.repo, self.pr["head"]["ref"], "head")
+        write, = self.writes
+        self.head = version.decode(write[2])
+        self.assertEqual(self.head, self.settings.replace("0.0.3", "0.0.4"))
+        self.writes.clear()
         version.bump(self.repo, "117")
-        write, dispatch = self.writes
+        self.assertEqual(self.writes, [])
+
+    def test_creation_cannot_overwrite_an_existing_pr_or_advanced_branch(self):
+        self.open_prs = [self.pr]
+        version.prepare(self.repo, self.pr["head"]["ref"], "head")
+        self.open_prs = []
+        self.branch_tip = "another-commit"
+        version.prepare(self.repo, self.pr["head"]["ref"], "head")
+        self.integration = "newer-integration"
+        with self.assertRaises(ValueError):
+            version.prepare(self.repo, self.pr["head"]["ref"], "head")
+        with self.assertRaises(ValueError):
+            version.prepare(self.repo, "main", "head")
+        self.assertEqual(self.writes, [])
+
+    def test_patch_changes_only_settings_on_release_branch(self):
+        version.bump(self.repo, "117")
+        write, = self.writes
         self.assertEqual(write[:2], ("PUT", "repos/team/game/contents/" + version.SETTINGS))
         self.assertEqual(write[2]["branch"], self.pr["head"]["ref"])
         self.assertEqual(write[2]["sha"], "blob")
         self.assertEqual(version.decode(write[2]), self.settings.replace("0.0.3", "0.0.4"))
-        self.assertEqual(dispatch, ("POST", "repos/team/game/actions/workflows/unity-ci.yml/dispatches",
-                                     {"ref": self.pr["head"]["ref"], "inputs": {"pr_number": "117"}}))
 
     def test_relabel_recomputes_from_base_and_repeat_does_not_increment_again(self):
         self.head = self.settings.replace("0.0.3", "0.0.4")
