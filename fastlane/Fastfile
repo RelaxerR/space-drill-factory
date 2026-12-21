@@ -1,0 +1,48 @@
+require 'base64'
+
+default_platform(:ios)
+platform :ios do
+  desc "Sign Unity Xcode export and upload to internal TestFlight"
+  lane :testflight do
+    export = File.join(ENV.fetch('RUNNER_TEMP'), 'ios-project')
+    project = File.join(export, 'Unity-iPhone.xcodeproj')
+    identifier = 'com.relaxerr.spacedrillfactory'
+    team_id = ENV.fetch('APPLE_TEAM_ID')
+    profile = ENV.fetch('IOS_PROFILE_NAME')
+    build_number = ENV.fetch('GAME_BUILD')
+    version = ENV.fetch('GAME_VERSION')
+
+    # The Unity framework does not use an app provisioning profile.
+    update_code_signing_settings(
+      path: project,
+      use_automatic_signing: false,
+      team_id: team_id,
+      code_sign_identity: 'Apple Distribution',
+      profile_name: profile,
+      targets: ['Unity-iPhone']
+    )
+    set_info_plist_value(path: File.join(export, 'Info.plist'), key: 'CFBundleVersion', value: build_number)
+    set_info_plist_value(path: File.join(export, 'Info.plist'), key: 'CFBundleShortVersionString', value: version)
+    ipa = build_app(
+      project: project,
+      scheme: 'Unity-iPhone',
+      clean: true,
+      export_method: 'app-store',
+      export_options: {
+        signingStyle: 'manual',
+        teamID: team_id,
+        provisioningProfiles: { identifier => profile }
+      },
+      xcargs: "CURRENT_PROJECT_VERSION=#{build_number} MARKETING_VERSION=#{version}",
+      output_directory: File.join(ENV.fetch('RUNNER_TEMP'), 'ipa'),
+      output_name: "SpaceDrillFactory-#{version}.ipa"
+    )
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch('APP_STORE_CONNECT_KEY_ID'),
+      issuer_id: ENV.fetch('APP_STORE_CONNECT_ISSUER_ID'),
+      key_content: Base64.strict_decode64(ENV.fetch('APP_STORE_CONNECT_PRIVATE_KEY_BASE64')),
+      in_house: false
+    )
+    upload_to_testflight(api_key: api_key, ipa: ipa, skip_waiting_for_build_processing: true)
+  end
+end

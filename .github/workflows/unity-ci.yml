@@ -1,0 +1,98 @@
+name: Unity CI
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, labeled, unlabeled, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Open PR number to verify
+        required: true
+        type: string
+permissions:
+  contents: read
+  pull-requests: read
+  checks: write
+concurrency:
+  group: unity-ci-${{ github.event.pull_request.number || inputs.pr_number }}
+  cancel-in-progress: true
+jobs:
+  version:
+    name: Verify version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Version unit tests
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+      - name: Verify PR version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [[ "$EVENT_NAME" == workflow_dispatch ]]; then
+            python3 .github/scripts/version.py check --pr "$PR_NUMBER" --dispatch
+          else
+            python3 .github/scripts/version.py check --pr "$PR_NUMBER"
+          fi
+  tests:
+    name: Unity ${{ matrix.mode }}
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [editmode, playmode]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check Unity activation inputs
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if [[ -z "$UNITY_EMAIL" || -z "$UNITY_PASSWORD" || ( -z "$UNITY_LICENSE" && -z "$UNITY_SERIAL" ) ]]; then
+            echo "::error::Unity CI license is not configured. See docs/CI-CD.md."
+            exit 1
+          fi
+      - name: Run Unity tests
+        id: tests
+        uses: game-ci/unity-test-runner@v4.4.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          unityVersion: 6000.5.1f1
+          testMode: ${{ matrix.mode }}
+          artifactsPath: test-results/${{ matrix.mode }}
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+          checkName: Unity ${{ matrix.mode }} results
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.mode }}
+          path: test-results/${{ matrix.mode }}
+          if-no-files-found: warn
+  required:
+    name: Unity CI Required
+    if: always()
+    needs: [version, tests]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ensure version and both modes passed
+        env:
+          VERSION_RESULT: ${{ needs.version.result }}
+          TEST_RESULT: ${{ needs.tests.result }}
+        run: |
+          [[ "$VERSION_RESULT" == success && "$TEST_RESULT" == success ]]

@@ -13,7 +13,6 @@ namespace SpaceDrillFactory.Editor
         {
             PlayerSettings.companyName = "RelaxerR";
             PlayerSettings.productName = "Space Drill Factory";
-            PlayerSettings.bundleVersion = "0.1.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.allowedAutorotateToPortrait = true;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
