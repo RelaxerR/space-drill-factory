@@ -172,7 +172,7 @@ namespace SpaceDrill.Runtime
             bool clearing = state.CompletedCount == BoreRing.Count && !loaded;
             bool done = clearing && direction == Vector3.zero;
             bool full = state.BackpackCount >= state.BackpackCapacity;
-            bool guide = !map && !pickingUp && (index < 0 || full) && (!selling || !loaded && soldTimer <= 0) && !done;
+            bool guide = direction != Vector3.zero && !map && !pickingUp && (index < 0 || full) && (!selling || !loaded && soldTimer <= 0) && !done;
             pointer.gameObject.SetActive(guide);
             pointer.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(direction.z, direction.x) * Mathf.Rad2Deg);
             symbol.gameObject.SetActive(!guide);
@@ -188,7 +188,7 @@ namespace SpaceDrill.Runtime
             else if (pickingUp) Hint(kit.Pickup, "Подбираем лёд…");
             else if (selling && soldTimer > 0) Hint(kit.Coin, $"Продажа льда    +{FormatCoins(sold)} мон.");
             else if (selling && loaded) Hint(kit.Receiver, "Выгрузка льда");
-            else if (full) action.text = $"К приёмнику    •    {direction.magnitude:0} м";
+            else if (full) action.text = $"Рюкзак заполнен • К приёмнику {direction.magnitude:0} м";
             else if (drilling)
             {
                 var bore = state.Bores[index];
@@ -196,9 +196,11 @@ namespace SpaceDrill.Runtime
                 Hint(kit.Drill, bore.Blocked ? "Выход заполнен. Заберите лёд"
                     : $"Скважина {index + 1}    •    Бурение {percent}%");
             }
+            else if (done) Hint(kit.Complete, "Кольцо пройдено!");
+            else if (direction == Vector3.zero)
+                Hint(kit.AutoDrill, goal ?? "Работают автобуры");
             else if (goal != null) action.text = $"{goal}    •    {direction.magnitude:0} м";
             else if (loaded) action.text = $"Несите лёд на продажу    {direction.magnitude:0} м";
-            else if (done) Hint(kit.Complete, "Кольцо пройдено!");
             else if (clearing) action.text = $"Заберите лёд    {direction.magnitude:0} м";
             else action.text = $"Идите к скважине    {direction.magnitude:0} м";
             RefreshControls(state, map);

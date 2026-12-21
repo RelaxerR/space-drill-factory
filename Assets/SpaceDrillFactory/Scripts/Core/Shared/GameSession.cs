@@ -35,6 +35,8 @@ namespace SpaceDrill.Core
             State.Relays.Finish(State, onRelaySale);
             PickUp(input.PickupIndex);
             Sell(input.AtReceiver);
+            // Snapshot before the debit. The last coin still consumes this tick.
+            bool payingDrill = input.Purchase == PurchaseKind.Drill && State.Coins > 0;
             if (input.SellId > 0)
                 State.Shop.Sell(State, input.Slot, input.SellId);
             else
@@ -46,10 +48,8 @@ namespace SpaceDrill.Core
                 var bore = State.Bores[i];
                 var drill = State.Shop.Get(PurchaseKind.Drill, i);
                 bore.Rate = drill.Owned ? rate : balance.HandRate;
-                // A partial payment must not lock a penniless player out of manual mining.
-                bool paying = input.Purchase == PurchaseKind.Drill && input.Slot == i;
-                if (drill.Owned || (input.BoreIndex == i &&
-                    (State.Coins == 0 || (!paying && drill.Paid == 0))))
+                // A paused reservation holds its quote, not the player's hands.
+                if (drill.Owned || (input.BoreIndex == i && !(payingDrill && input.Slot == i)))
                     Mine(bore);
             }
             State.Relays.Start(State);

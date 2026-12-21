@@ -1,5 +1,6 @@
 using System.Collections;
 using NUnit.Framework;
+using SpaceDrill.Core;
 using SpaceDrill.Runtime;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -43,6 +44,31 @@ namespace SpaceDrill.Tests
             camp.SendMessage("OnApplicationFocus", false);
             yield return null;
             Assert.That(group.alpha, Is.EqualTo(idle));
+        }
+
+        [UnityTest]
+        public IEnumerator NoDestinationShowsAutomationWithoutAPhantomArrow()
+        {
+            yield return SceneManager.LoadSceneAsync("Graybox", LoadSceneMode.Single);
+            yield return null;
+            var camp = GameObject.Find("Camp");
+            var bar = camp.transform.Find("Expedition/Instruments");
+            var game = camp.GetComponent<GameBootstrap>();
+            var session = GameSession.Create(Balance.Parse(game.Profile.text));
+            for (int i = 0; i < BoreRing.Count - 1; i++)
+            {
+                var bore = session.State.Bores[i];
+                var input = new TickInput(i, i, true);
+                for (int j = 0; j < 300 && (!bore.Complete || bore.OutputCount > 0 || session.State.BackpackCount > 0); j++)
+                    session.Step(input);
+            }
+            for (int j = 0; j < 36; j++)
+                session.Step(new TickInput(-1, -1, false, PurchaseKind.Drill, BoreRing.Count - 1));
+            Assert.That(session.State.CompletedCount, Is.EqualTo(99));
+            Assert.That(session.State.Bores[99].Depth, Is.Positive);
+            camp.GetComponent<ExpeditionHud>().Refresh(session.State, -1, false, false, Vector3.zero, .1f, null);
+            Assert.That(bar.Find("Direction").gameObject.activeSelf, Is.False);
+            Assert.That(bar.Find("Action/Hint").GetComponent<Text>().text, Does.Contain("автобуры"));
         }
 
         [TestCase(10_000_000L, "10M")]
@@ -143,6 +169,8 @@ namespace SpaceDrill.Tests
                     Assert.That(state.BackpackCount, Is.EqualTo(2));
                     Assert.That(layer.text, Is.EqualTo(last ? "1/100" : "0/100"));
                     Assert.That(cargo.text, Is.EqualTo("2/2"));
+                    var hint = bar.Find("Action/Hint").GetComponent<Text>().text;
+                    Assert.That(hint, Does.Contain("Рюкзак заполнен").And.Contain("К приёмнику"));
                     Assert.That(wallet.text, Is.EqualTo(((trip - 1) * 10).ToString()));
                     Assert.That(depth.gameObject.activeSelf, Is.EqualTo(!last));
                     Assert.That(direction.isActiveAndEnabled, Is.True);

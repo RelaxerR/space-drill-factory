@@ -22,7 +22,7 @@ namespace SpaceDrill.Runtime
         public Offer Current => state.Shop.Get(Kind, Slot);
         public bool Paying => Payment != PurchaseKind.None;
         public bool HandActive => AtDrill && !Current.Owned &&
-            (state.Coins == 0 || (!Paying && Current.Paid == 0));
+            (state.Coins == 0 || !Paying);
 
         public FactoryInteraction(WorldState world, Transform[] ring, EquipmentView view, Transform scientist)
         {

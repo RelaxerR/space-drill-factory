@@ -18,6 +18,7 @@ namespace SpaceDrill.Runtime
         EquipmentView equipment;
         FactoryInteraction factory;
         int nearbyBore = -1;
+        int lastWorked = -1;
         ExpeditionHud hud;
         GameSession session;
         Balance balance;
@@ -102,7 +103,10 @@ namespace SpaceDrill.Runtime
                 ticks--;
                 SelectTarget();
                 int source = Nearest(PickupRadius, true);
+                var manual = TargetIndex >= 0 ? State.Bores[TargetIndex] : null;
+                int depth = manual?.Depth ?? 0;
                 var result = session.Step(factory.Read(source, AtReceiver));
+                if (manual != null && manual.Depth > depth) lastWorked = TargetIndex;
                 foreach (var change in result.Events)
                     hud.Notify(change);
             }
@@ -115,13 +119,14 @@ namespace SpaceDrill.Runtime
             bool pickingUp = TargetIndex < 0 && State.BackpackCount < State.BackpackCapacity &&
                 Nearest(PickupRadius, true) >= 0;
             bool full = State.BackpackCount >= State.BackpackCapacity;
-            int stock = Nearest(float.PositiveInfinity, true);
+            int stock = lastWorked >= 0 && State.Bores[lastWorked].OutputCount > 0
+                ? lastWorked : Nearest(float.PositiveInfinity, true);
             int next = InterruptedOrNearest();
             bool selling = full || (State.BackpackCount > 0 && TargetIndex < 0 && stock < 0);
             var destination = selling ? sellPad : stock >= 0 ? bores[stock] : next >= 0 ? bores[next] : null;
             string hint = !selling && stock >= 0 ? "Заберите лёд" : null;
             bool interrupted = next >= 0 && State.Bores[next].Depth > 0;
-            if (!selling && stock < 0 && !interrupted && TargetIndex < 0)
+            if (!selling && stock < 0 && next >= 0 && !interrupted && TargetIndex < 0)
             {
                 var guide = factory.Guide(out hint);
                 if (guide) destination = guide;
@@ -135,6 +140,10 @@ namespace SpaceDrill.Runtime
 
         int InterruptedOrNearest()
         {
+            if (lastWorked >= 0 && !State.Bores[lastWorked].Complete &&
+                !State.Shop.Get(PurchaseKind.Drill, lastWorked).Owned)
+                return lastWorked;
+
             int best = -1;
             float limit = float.PositiveInfinity;
             for (int i = 0; i < bores.Length; ++i)

@@ -50,6 +50,53 @@ namespace SpaceDrill.Tests
         }
 
         [UnityTest]
+        public IEnumerator SecondTapStopsTheDrillPaymentAndResumesHandMining()
+        {
+            yield return Stand(GameObject.Find("Bore_000").transform, 36);
+            yield return Stand(sale, 6);
+            Assert.That(State.Coins, Is.EqualTo(10));
+            var source = GameObject.Find("Bore_099").transform;
+            yield return Stand(source, 2);
+            int depth = State.Bores[99].Depth;
+            Click("Purchase");
+            yield return null;
+            Assert.That(State.Coins, Is.EqualTo(9));
+            Assert.That(State.Bores[99].Depth, Is.EqualTo(depth));
+            Click("Purchase");
+            yield return Stand(source, 5);
+            Assert.That(game.TargetIndex, Is.EqualTo(99));
+            Assert.That(State.Bores[99].Depth, Is.GreaterThan(depth));
+            Assert.That(State.Coins, Is.EqualTo(9));
+            var pending = State.Shop.Get(PurchaseKind.Drill, 99);
+            Assert.That(pending.Price, Is.EqualTo(18));
+            Assert.That(pending.Paid, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator AfterSalePreferLastWorkedBoreUntilItsOutputIsEmpty()
+        {
+            var nearest = GameObject.Find("Bore_000").transform;
+            var last = GameObject.Find("Bore_001").transform;
+            var pointer = bar.Find("Direction");
+            yield return Stand(nearest, 125);
+            yield return Stand(sale, 20);
+            yield return Stand(last, 125);
+            Assert.That(State.Bores[1].Complete, Is.True);
+            Assert.That(State.Bores[0].OutputCount, Is.EqualTo(6));
+            for (int remaining = 6; remaining >= 0; remaining -= 2)
+            {
+                yield return Stand(sale, 22);
+                Assert.That(State.Bores[1].OutputCount, Is.EqualTo(remaining));
+                var target = remaining > 0 ? last : nearest;
+                var offset = target.position - player.position;
+                Assert.That(pointer.gameObject.activeInHierarchy, Is.True);
+                float angle = Mathf.Atan2(offset.z, offset.x) * Mathf.Rad2Deg;
+                Assert.That(Mathf.Abs(Mathf.DeltaAngle(pointer.localEulerAngles.z, angle)), Is.LessThan(1));
+                if (remaining > 0) yield return Stand(last, 6);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator FirstEightIceFundACompleteRelayAndOneRefund()
         {
             var initial = GameObject.Find("Bore_000").transform;

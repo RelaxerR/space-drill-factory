@@ -30,6 +30,29 @@ namespace SpaceDrill.Tests
             game.Step(new TickInput(-1, -1, false, None, bore, id));
 
         [Test]
+        public void StoppingPaymentWithCoinsLeftRestoresMiningAndKeepsTheReservation()
+        {
+            var game = Start(10);
+            var shop = game.State.Shop;
+            var bore = game.State.Bores[0];
+            Run(game, 2, new TickInput(0, -1, false, Drill, 0));
+            Assert.That(bore.Depth, Is.Zero);
+            Assert.That(shop.Get(Drill, 0).Paid, Is.EqualTo(1));
+            Assert.That(game.State.Coins, Is.EqualTo(9));
+
+            Run(game, 240, new TickInput(0, -1, false));
+            Assert.That(bore.Complete, Is.True);
+            Assert.That(bore.Issued, Is.EqualTo(8));
+            Assert.That(game.State.Coins, Is.EqualTo(9));
+            Assert.That(shop.Get(Drill, 0).Paid, Is.EqualTo(1));
+            Assert.That(shop.Get(Drill, 1).Price, Is.EqualTo(22));
+            var moved = Pay(game, Drill, 1, 2);
+            Assert.That(moved.Price, Is.EqualTo(18));
+            Assert.That(moved.Paid, Is.EqualTo(2));
+            Assert.That(shop.Get(Drill, 0).Paid, Is.Zero);
+        }
+
+        [Test]
         public void EmptyWalletAndTimeAwayPreservePaidCoinsWithoutBankingFuturePayments()
         {
             var game = Start(3);
