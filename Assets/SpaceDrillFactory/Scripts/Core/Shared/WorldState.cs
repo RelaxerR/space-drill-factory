@@ -18,7 +18,8 @@ namespace SpaceDrill.Core
     public sealed class BoreState
     {
         readonly Balance balance;
-        int remainder;
+        decimal remainder;
+        internal decimal Rate { get; set; }
 
         internal readonly Queue<IceItem> Output = new();
 
@@ -32,13 +33,14 @@ namespace SpaceDrill.Core
         public bool Complete => Depth == TargetDepth;
         public bool Blocked => !Complete && NextIssued - Issued > balance.BoreCapacity - OutputCount;
 
-        long Work => (long)remainder + balance.HandRate;
-        int NextDepth => (int)Math.Min(TargetDepth, Depth + Work / balance.Hz);
+        decimal Work => remainder + Rate;
+        int NextDepth => (int)Math.Min(TargetDepth, Depth + decimal.Truncate(Work / balance.Hz));
         int NextIssued => (int)((long)Yield * NextDepth / TargetDepth);
 
         internal BoreState(Balance balance, int layerId, int boreId)
         {
             this.balance = balance;
+            Rate = balance.HandRate;
             LayerId = layerId;
             BoreId = boreId;
         }
@@ -48,7 +50,7 @@ namespace SpaceDrill.Core
         {
             Issued = NextIssued;
             Depth = NextDepth;
-            remainder = (int)(Work % balance.Hz);
+            remainder = Work % balance.Hz;
         }
     }
 
@@ -65,13 +67,19 @@ namespace SpaceDrill.Core
         public long Tick { get; internal set; }
         public IReadOnlyList<BoreState> Bores { get; }
         public int CompletedCount { get; internal set; }
-        public long Coins { get; private set; }
+        public long Coins { get; internal set; }
+        public Shop Shop { get; }
+        public RelayNetwork Relays { get; }
+        public int BackpackCapacity => Shop.BackpackLevel == 0 ? balance.BackpackCapacity
+            : balance.BackpackSizes[Shop.BackpackLevel - 1];
         public int BackpackCount => backpack.Count;
 
         internal WorldState(Balance balance)
         {
             this.balance = balance;
             Coins = balance.InitialCoins;
+            Shop = new Shop(balance);
+            Relays = new RelayNetwork(balance);
             var bores = new BoreState[BoreRing.Count];
             for (int i = 0; i < bores.Length; i++)
                 bores[i] = new BoreState(balance, LayerId, i);
@@ -82,7 +90,7 @@ namespace SpaceDrill.Core
 
         internal bool TryMove(IceItem item, BoreState from)
         {
-            if (BackpackCount >= balance.BackpackCapacity || from.OutputCount == 0 ||
+            if (BackpackCount >= BackpackCapacity || from.OutputCount == 0 ||
                 from.Output.Peek().Id != item.Id)
                 return false;
 

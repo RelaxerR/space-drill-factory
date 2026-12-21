@@ -20,13 +20,17 @@ namespace SpaceDrill.Tests
             var scientist = camp.transform.Find("Scientist");
             var a = GameObject.Find("Bore_000").transform.position;
             var b = GameObject.Find("Bore_001").transform.position;
+            Assert.That(Vector3.Distance(a, b), Is.EqualTo(5f).Within(.001f));
             camp.SendMessage("OnApplicationFocus", true);
             scientist.position = a;
             yield return null;
             Assert.That(game.TargetIndex, Is.Zero);
-            scientist.position = Vector3.Lerp(a, b, .6f);
+            scientist.position = Vector3.Lerp(a, b, .24f);
             yield return null;
             Assert.That(game.TargetIndex, Is.Zero);
+            scientist.position = Vector3.Lerp(a, b, .5f);
+            yield return null;
+            Assert.That(game.TargetIndex, Is.EqualTo(-1));
             scientist.position = b;
             yield return null;
             Assert.That(game.TargetIndex, Is.EqualTo(1));
@@ -41,7 +45,7 @@ namespace SpaceDrill.Tests
         }
 
         [UnityTest]
-        public IEnumerator WalkFromSpawnInterruptResumeAndSellOnTheRealField()
+        public IEnumerator WalkFromSpawnInterruptResumeAndCarryAllEightItemsInFourTrips()
         {
             yield return SceneManager.LoadSceneAsync("Graybox", LoadSceneMode.Single);
             yield return null;
@@ -51,6 +55,9 @@ namespace SpaceDrill.Tests
             var movement = camp.GetComponent<GrayboxMovement>();
             var player = camp.transform.Find("Scientist");
             var pack = player.Find("BackpackSocket");
+            var source = GameObject.Find("Bore_000").transform;
+            var receiver = camp.transform.Find("SellPad");
+            var pointer = camp.transform.Find("Expedition/Instruments/Direction");
             var state = game.State;
             var profile = Balance.Parse(game.Profile.text);
             Assert.That(game.TargetIndex, Is.EqualTo(-1));
@@ -81,40 +88,72 @@ namespace SpaceDrill.Tests
                 movement.IsOverview = false;
 
                 Time.captureDeltaTime = 1f / profile.Hz;
+                for (int i = 0; i < 100 && state.BackpackCount < 2; i++)
+                    yield return null;
+                Assert.That(state.BackpackCount, Is.EqualTo(2));
+                Assert.That(bore.Complete, Is.False);
+                Assert.That(game.TargetIndex, Is.Zero);
+                AssertPointsTo(pointer, player, receiver);
+                Assert.That(GameObject.Find("Camp/Route"), Is.Not.Null);
                 for (int i = 0; i < 600 && !bore.Complete; i++)
                     yield return null;
                 Assert.That(bore.Complete, Is.True);
-                Assert.That(bore.OutputCount, Is.Positive);
-                var pointer = camp.transform.Find("Expedition/Instruments/Direction");
-                for (int i = 0; i <= profile.PickupTicks && bore.OutputCount > 0; i++)
-                {
-                    Assert.That(pointer.gameObject.activeSelf, Is.False, "Wait for the last pickup");
-                    Assert.That(GameObject.Find("Camp/Route"), Is.Null);
-                    yield return null;
-                }
-                Assert.That(pointer.gameObject.activeSelf, Is.True);
-                Assert.That(GameObject.Find("Camp/Route"), Is.Not.Null);
-                Time.captureDeltaTime = .1f;
-                Assert.That(state.CompletedCount, Is.EqualTo(1));
-                Assert.That(state.BackpackCount, Is.EqualTo(profile.Yield));
-                Assert.That(ActiveChildren(pack), Is.EqualTo(state.BackpackCount));
+                Assert.That(bore.Issued, Is.EqualTo(8));
 
-                for (int i = 0; i < 24 && !game.AtReceiver; i++)
+                Time.captureDeltaTime = .1f;
+                for (int trip = 1; trip <= 4; trip++)
                 {
-                    movement.Move(Vector2.down, .1f);
-                    yield return null;
+                    int remaining = 8 - 2 * trip;
+                    Assert.That(bore.OutputCount, Is.EqualTo(remaining));
+                    Assert.That(state.BackpackCount, Is.EqualTo(2));
+                    Assert.That(ActiveChildren(pack), Is.EqualTo(2));
+                    AssertPointsTo(pointer, player, receiver);
+                    Assert.That(GameObject.Find("Camp/Route"), Is.Not.Null);
+
+                    for (int i = 0; i < 24 && !game.AtReceiver; i++)
+                    {
+                        movement.Move(Vector2.down, .1f);
+                        yield return null;
+                    }
+                    Assert.That(game.AtReceiver, Is.True);
+                    for (int i = 0; i < 40; i++) yield return null;
+                    Assert.That(state.BackpackCount, Is.Zero);
+                    Assert.That(ActiveChildren(pack), Is.Zero);
+                    Assert.That(bore.OutputCount, Is.EqualTo(remaining));
+                    Assert.That(state.Coins, Is.EqualTo(trip * 10));
+                    Assert.That(state.CompletedCount, Is.EqualTo(1));
+                    if (remaining == 0) break;
+
+                    AssertPointsTo(pointer, player, source);
+                    for (int i = 0; i < 24 && state.BackpackCount == 0; i++)
+                    {
+                        movement.Move(Vector2.up, .1f);
+                        yield return null;
+                    }
+                    Assert.That(state.BackpackCount, Is.EqualTo(1));
+                    Assert.That(bore.OutputCount, Is.EqualTo(remaining - 1));
+                    for (int i = 0; i <= profile.PickupTicks && state.BackpackCount < 2; i++)
+                    {
+                        Assert.That(pointer.gameObject.activeSelf, Is.False, "Wait for the last pickup");
+                        Assert.That(GameObject.Find("Camp/Route"), Is.Null);
+                        yield return null;
+                    }
                 }
-                Assert.That(game.AtReceiver, Is.True);
-                for (int i = 0; i < 40; i++) yield return null;
-                Assert.That(state.BackpackCount, Is.Zero);
-                Assert.That(ActiveChildren(pack), Is.Zero);
                 Assert.That(state.Coins, Is.EqualTo(profile.InitialCoins + profile.Yield * profile.IcePrice));
-                Assert.That(state.CompletedCount, Is.EqualTo(1));
             }
             finally
             {
                 Time.captureDeltaTime = before;
             }
+        }
+
+        static void AssertPointsTo(Transform pointer, Transform player, Transform destination)
+        {
+            Assert.That(pointer.gameObject.activeInHierarchy, Is.True);
+            Vector3 offset = destination.position - player.position;
+            float angle = Mathf.Atan2(offset.z, offset.x) * Mathf.Rad2Deg;
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(pointer.localEulerAngles.z, angle)), Is.LessThan(1f),
+                $"Expected a route to {destination.name}");
         }
 
         static int ActiveChildren(Transform parent)

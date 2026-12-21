@@ -8,6 +8,7 @@ namespace SpaceDrill.Core
         IceIssued,
         IcePickedUp,
         CargoSold,
+        RelaySold,
         BoreCompleted
     }
 

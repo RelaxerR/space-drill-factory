@@ -1,0 +1,260 @@
+using System;
+using System.Collections.Generic;
+using SpaceDrill.Core;
+using UnityEngine;
+
+namespace SpaceDrill.Runtime
+{
+    /// <summary>Displays the purchased machines and the fixed Graybox relay line.</summary>
+    public sealed class EquipmentView : MonoBehaviour
+    {
+        sealed class Drill
+        {
+            public Transform Socket, Model, Auger, Deposit;
+            public MeshRenderer Lamp;
+        }
+
+        sealed class Station
+        {
+            public Transform Slot, Robot, Cargo, Plus, Deposit;
+            public Quaternion Forward = Quaternion.identity;
+            public MeshRenderer Rim, Left, Right;
+            public readonly List<Transform> Cubes = new();
+        }
+
+        readonly Station[] stations = new Station[2];
+        Drill[] drills;
+        Transform drillTemplate, coin, input, bar, sourceTag;
+        GameObject ice;
+        Material navy, gold, orange, mint, aqua;
+        float upgradeFactor;
+        int markedSource = -1;
+
+        public Transform Slot(int index) => stations[index].Slot;
+
+        public void Initialize(Transform[] bores, GameObject iceTemplate, float drillFactor)
+        {
+            ice = iceTemplate;
+            upgradeFactor = drillFactor;
+            input = transform.Find("Receiver/Input");
+            bar = transform.Find("Receiver/Ready");
+            coin = transform.Find("SellPad/Symbol");
+            mint = bar.GetComponent<MeshRenderer>().sharedMaterial;
+            navy = transform.Find("Receiver/Bin").GetComponent<MeshRenderer>().sharedMaterial;
+            orange = coin.Find("Coin").GetComponent<MeshRenderer>().sharedMaterial;
+            gold = coin.Find("Face").GetComponent<MeshRenderer>().sharedMaterial;
+            aqua = ice.transform.Find("Cube").GetComponent<MeshRenderer>().sharedMaterial;
+
+            drills = new Drill[bores.Length];
+            for (int i = 0; i < bores.Length; i++)
+                drills[i] = new Drill { Socket = bores[i].Find("DrillSocket") };
+
+            var source = bores[RelayNetwork.SourceBore];
+            drillTemplate = source.Find("DrillSocket/AutoDrill");
+            // All clones inherit this before activation, even when bought under the player.
+            drillTemplate.GetComponent<BoxCollider>().isTrigger = true;
+            // The chassis hides the screw from above. Put a matching index on its top dial.
+            Stripe(drillTemplate.Find("Auger"), navy, new Vector3(0, 1.78f, .1f),
+                new Vector3(.075f, .02f, .2f));
+
+            // Slots share the same scene name. Order the dressed relays from the source,
+            // excluding the filter and the empty demonstration platform.
+            var slots = new List<Transform>();
+            foreach (Transform slot in transform)
+                if (slot.Find("RobotSocket/RobotPenguin")) slots.Add(slot);
+            if (slots.Count != stations.Length)
+                throw new InvalidOperationException("Graybox requires two RobotPenguin positions.");
+            slots.Sort((a, b) => (a.position - source.position).sqrMagnitude.CompareTo(
+                (b.position - source.position).sqrMagnitude));
+            for (int i = 0; i < slots.Count; i++)
+                stations[i] = Prepare(slots[i]);
+
+            // Continue the line across the unused processing stations to the receiver.
+            sourceTag = Mark(source.position, aqua);
+            sourceTag.name = "RelaySource";
+            // The receiver remains next to the sell pad when the relay column
+            // moves west. Keep the arrows close to the last robot, out of spawn.
+            var route = Vector3.ProjectOnPlane(input.position - Slot(1).position, Vector3.up).normalized;
+            stations[1].Forward = Quaternion.LookRotation(Slot(1).InverseTransformDirection(route));
+            for (int i = 0; i < 2; i++)
+            {
+                var arrow = Mark(Slot(1).position + route * (1.25f + i * .85f), mint);
+                arrow.rotation = Quaternion.LookRotation(-route);
+                arrow.localScale = Vector3.one * .8f;
+            }
+        }
+
+        Station Prepare(Transform slot)
+        {
+            var robot = slot.Find("RobotSocket/RobotPenguin");
+            var cargo = robot.Find("CargoSocket");
+            var sample = cargo.Find("IceCube");
+            if (sample) sample.gameObject.SetActive(false);
+            robot.GetComponent<BoxCollider>().isTrigger = true;
+            robot.gameObject.SetActive(false);
+            var station = new Station
+            {
+                Slot = slot, Robot = robot, Cargo = cargo,
+                Plus = Instantiate(transform.Find("BuyPad/Symbol"), slot, false),
+                Rim = slot.Find("Base").GetComponent<MeshRenderer>(),
+                Left = slot.Find("Axis-1").GetComponent<MeshRenderer>(),
+                Right = slot.Find("Axis1").GetComponent<MeshRenderer>()
+            };
+            foreach (var stroke in station.Plus.GetComponentsInChildren<MeshRenderer>(true))
+                stroke.sharedMaterial = navy;
+            // Keep the two arms of the platform arrow readable beside a loaded robot.
+            Stripe(slot, navy, new Vector3(1.04f, .035f, 0), new Vector3(.73f, .05f, .7f));
+            slot.gameObject.SetActive(true);
+            return station;
+        }
+
+        public void Render(WorldState state, float dt)
+        {
+            // Tag the outer edge of the current source, clear of its output pile.
+            if (markedSource != state.Relays.SourceIndex)
+            {
+                markedSource = state.Relays.SourceIndex;
+                var source = drills[markedSource].Socket;
+                var position = source.position - source.forward * 2f;
+                sourceTag.SetPositionAndRotation(new Vector3(position.x, 0, position.z),
+                    Quaternion.FromToRotation(Vector3.back, source.forward));
+            }
+
+            float turn = dt * 540f * (state.Shop.Upgraded ? upgradeFactor : 1f);
+            for (int i = 0; i < drills.Length; i++)
+            {
+                var offer = state.Shop.Get(PurchaseKind.Drill, i);
+                var drill = drills[i];
+                ShowDeposit(drill.Socket, ref drill.Deposit, offer);
+                if (!offer.Owned)
+                {
+                    if (drill.Model && drill.Model.gameObject.activeSelf)
+                        drill.Model.gameObject.SetActive(false);
+                    continue;
+                }
+
+                if (!drill.Model)
+                {
+                    drill.Model = i == RelayNetwork.SourceBore ? drillTemplate
+                        : Instantiate(drillTemplate, drill.Socket, false);
+                    drill.Model.name = "AutoDrill";
+                    drill.Auger = drill.Model.Find("Auger");
+                    drill.Lamp = drill.Model.Find("Lamp").GetComponent<MeshRenderer>();
+                }
+                if (!drill.Model.gameObject.activeSelf) drill.Model.gameObject.SetActive(true);
+                var bore = state.Bores[i];
+                Tint(drill.Lamp, bore.Complete ? mint : bore.Blocked ? orange : aqua);
+                if (!bore.Complete && !bore.Blocked && turn > 0)
+                    drill.Auger.Rotate(0, turn, 0);
+            }
+
+            // Resolve both poses before sampling a destination socket for a flying cube.
+            for (int i = 0; i < stations.Length; i++)
+                Pose(stations[i], state.Shop.Get(PurchaseKind.Robot, i), state.Relays.Get(i));
+            for (int i = 0; i < stations.Length; i++)
+                ShowCargo(i, state.Relays);
+        }
+
+        void Pose(Station station, Offer offer, RelayState relay)
+        {
+            ShowDeposit(station.Slot, ref station.Deposit, offer);
+            station.Plus.gameObject.SetActive(offer.Paid == 0);
+            station.Robot.gameObject.SetActive(offer.Owned);
+            var facing = relay.Moving ? relay.ActiveDirection : relay.Direction;
+            station.Robot.localRotation = facing == RelayDirection.Back
+                ? Quaternion.Euler(0, 180, 0) : station.Forward;
+
+            // A cross means no route. Pointing orange arrows distinguish a broken
+            // forward link from a cycle (two arrows pointing towards each other).
+            bool off = offer.Owned && relay.Direction == RelayDirection.Off;
+            var heading = relay.Direction == RelayDirection.Back ? Quaternion.Euler(0, 180, 0)
+                : off ? Quaternion.identity : station.Forward;
+            var tint = !offer.Owned ? gold : relay.Broken || relay.Cycle ? orange : mint;
+            Tint(station.Rim, relay.Blocked ? gold : tint);
+            Arm(station.Left, -1);
+            Arm(station.Right, 1);
+
+            void Arm(MeshRenderer arm, int side)
+            {
+                Tint(arm, tint);
+                arm.transform.localPosition = new Vector3(1.04f, .085f, 0)
+                    + heading * Vector3.right * (off ? 0 : side * .135f);
+                arm.transform.localRotation = heading * Quaternion.Euler(0, side * 42, 0);
+                arm.transform.localScale = new Vector3(off ? .62f : .48f, .035f, .12f);
+            }
+        }
+
+        void ShowCargo(int index, RelayNetwork network)
+        {
+            var relay = network.Get(index);
+            var station = stations[index];
+            var cubes = station.Cubes;
+            while (cubes.Count < relay.Count)
+            {
+                var cube = Instantiate(ice, station.Cargo, false);
+                cube.GetComponent<BoxCollider>().enabled = false;
+                cubes.Add(cube.transform);
+            }
+            for (int i = 0; i < cubes.Count; i++)
+            {
+                cubes[i].gameObject.SetActive(i < relay.Count);
+                if (i < relay.Count)
+                    cubes[i].localPosition = Vector3.up * (.36f * (relay.Count - 1 - i));
+            }
+            // The head is still in Count until delivery. Animate that cube once,
+            // leaving the rest of the stack in place during the transfer.
+            if (!relay.Moving) return;
+            Vector3 target = input.position;
+            if (index == 0 || relay.ActiveDirection == RelayDirection.Back)
+            {
+                int next = 1 - index;
+                var receiver = network.Get(next);
+                int waiting = receiver.Count - (receiver.Moving ? 1 : 0);
+                target = stations[next].Cargo.position + Vector3.up * (.36f * waiting);
+            }
+            float t = relay.Progress;
+            cubes[0].position = Vector3.Lerp(cubes[0].position, target, t)
+                + Vector3.up * (5f * t * (1f - t));
+        }
+
+        void ShowDeposit(Transform parent, ref Transform symbol, Offer offer)
+        {
+            bool show = !offer.Owned && offer.Paid > 0;
+            if (show && !symbol)
+            {
+                symbol = Instantiate(coin, parent, false);
+                symbol.name = "Deposit";
+                symbol.localPosition = Vector3.up * .25f;
+                symbol.rotation = Quaternion.Euler(-28, 0, 0);
+                symbol.localScale = Vector3.one * .75f;
+            }
+            if (symbol) symbol.gameObject.SetActive(show);
+        }
+
+        Transform Mark(Vector3 position, Material tint)
+        {
+            var marker = new GameObject("RelayRoute").transform;
+            marker.SetParent(transform, false);
+            marker.position = new Vector3(position.x, 0, position.z);
+            Stripe(marker, navy, Vector3.up * .035f, new Vector3(.73f, .05f, .7f));
+            for (int side = -1; side <= 1; side += 2)
+                Stripe(marker, tint, new Vector3(side * .135f, .085f, 0),
+                    new Vector3(.48f, .035f, .12f)).localRotation = Quaternion.Euler(0, -42 * side, 0);
+            return marker;
+        }
+
+        Transform Stripe(Transform parent, Material tint, Vector3 position, Vector3 size)
+        {
+            var stripe = Instantiate(bar, parent, false);
+            stripe.localPosition = position;
+            stripe.localScale = size;
+            stripe.GetComponent<MeshRenderer>().sharedMaterial = tint;
+            return stripe;
+        }
+
+        static void Tint(MeshRenderer part, Material tint)
+        {
+            if (part.sharedMaterial != tint) part.sharedMaterial = tint;
+        }
+    }
+}

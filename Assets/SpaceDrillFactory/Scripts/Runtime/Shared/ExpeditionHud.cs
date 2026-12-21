@@ -6,14 +6,16 @@ using UnityEngine.UI;
 
 namespace SpaceDrill.Runtime
 {
-    public sealed class ExpeditionHud : MonoBehaviour
+    public sealed partial class ExpeditionHud : MonoBehaviour
     {
         static readonly Color Navy = new Color32(18, 43, 75, 255);
         static readonly Color Aqua = new Color32(119, 242, 255, 255);
         static readonly Color Gold = new Color32(255, 211, 89, 255);
         const int Width = 720, TrackWidth = 456;
 
+        const float IdleStickAlpha = .08f;
         Canvas canvas;
+        CanvasGroup stickGroup;
         RectTransform bar, progress, pointer, joystick, marker, market, legend;
         Transform sellPad;
         Image handle, mapIcon, symbol, track;
@@ -26,8 +28,9 @@ namespace SpaceDrill.Runtime
         long lastTick = -1;
         bool lastOverview;
 
-        public void Initialize(Balance profile, GrayboxMovement controller, HudAssets assets, Transform saleTarget)
+        public void Initialize(Balance profile, GrayboxMovement controller, HudAssets assets, Transform saleTarget, FactoryInteraction interaction)
         {
+            factory = interaction;
             movement = controller;
             balance = profile;
             kit = assets;
@@ -66,7 +69,11 @@ namespace SpaceDrill.Runtime
             pointer.pivot = Vector2.one * .5f;
             pointer.anchoredPosition = new Vector2(91, -145);
 
+            CreateControls();
             joystick = Graphic(canvas.transform, "Joystick", 0, 0, 1, 1, kit.Base).rectTransform;
+            stickGroup = joystick.gameObject.AddComponent<CanvasGroup>();
+            stickGroup.alpha = IdleStickAlpha;
+            stickGroup.blocksRaycasts = false;
             joystick.anchorMin = joystick.anchorMax = Vector2.zero;
             joystick.pivot = Vector2.one * .5f;
             handle = Graphic(joystick, "Handle", 0, 0, 1, 1, kit.Handle);
@@ -101,7 +108,7 @@ namespace SpaceDrill.Runtime
 
         public void Notify(GameEvent change)
         {
-            if (change.Kind != GameEventKind.CargoSold) return;
+            if (change.Kind != GameEventKind.CargoSold && change.Kind != GameEventKind.RelaySold) return;
             if (soldTimer <= 0) sold = 0;
             sold += change.Coins;
             soldTimer = 1.6f;
@@ -143,12 +150,13 @@ namespace SpaceDrill.Runtime
             float radius = stick.Radius / scale;
             joystick.anchoredPosition = stick.Center / scale;
             joystick.sizeDelta = Vector2.one * (2 * radius);
+            stickGroup.alpha = stick.Pointer.HasValue ? 1f : IdleStickAlpha;
             handle.sprite = stick.Pointer.HasValue ? kit.Grip : kit.Handle;
             handle.rectTransform.sizeDelta = Vector2.one * (1.1f * radius);
             handle.rectTransform.anchoredPosition = stick.Axis * (.45f * radius);
         }
 
-        public void Refresh(WorldState state, int index, bool selling, bool pickingUp, Vector3 direction, float dt)
+        public void Refresh(WorldState state, int index, bool selling, bool pickingUp, Vector3 direction, float dt, string goal)
         {
             soldTimer -= dt;
             bool map = movement.IsOverview;
@@ -157,13 +165,14 @@ namespace SpaceDrill.Runtime
             lastOverview = map;
             layer.text = $"Слой {state.LayerId}";
             completed.text = $"{state.CompletedCount}/{BoreRing.Count}";
-            cargo.text = $"{state.BackpackCount}/{balance.BackpackCapacity}";
+            cargo.text = $"{state.BackpackCount}/{state.BackpackCapacity}";
             wallet.text = FormatCoins(state.Coins);
             mapIcon.sprite = map ? kit.Close : kit.Overview;
             bool loaded = state.BackpackCount > 0;
             bool clearing = state.CompletedCount == BoreRing.Count && !loaded;
             bool done = clearing && direction == Vector3.zero;
-            bool guide = !map && !pickingUp && index < 0 && (!selling || !loaded && soldTimer <= 0) && !done;
+            bool full = state.BackpackCount >= state.BackpackCapacity;
+            bool guide = !map && !pickingUp && (index < 0 || full) && (!selling || !loaded && soldTimer <= 0) && !done;
             pointer.gameObject.SetActive(guide);
             pointer.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(direction.z, direction.x) * Mathf.Rad2Deg);
             symbol.gameObject.SetActive(!guide);
@@ -179,6 +188,7 @@ namespace SpaceDrill.Runtime
             else if (pickingUp) Hint(kit.Pickup, "Подбираем лёд…");
             else if (selling && soldTimer > 0) Hint(kit.Coin, $"Продажа льда    +{FormatCoins(sold)} мон.");
             else if (selling && loaded) Hint(kit.Receiver, "Выгрузка льда");
+            else if (full) action.text = $"К приёмнику    •    {direction.magnitude:0} м";
             else if (drilling)
             {
                 var bore = state.Bores[index];
@@ -186,10 +196,12 @@ namespace SpaceDrill.Runtime
                 Hint(kit.Drill, bore.Blocked ? "Выход заполнен. Заберите лёд"
                     : $"Скважина {index + 1}    •    Бурение {percent}%");
             }
+            else if (goal != null) action.text = $"{goal}    •    {direction.magnitude:0} м";
             else if (loaded) action.text = $"Несите лёд на продажу    {direction.magnitude:0} м";
             else if (done) Hint(kit.Complete, "Кольцо пройдено!");
             else if (clearing) action.text = $"Заберите лёд    {direction.magnitude:0} м";
             else action.text = $"Идите к скважине    {direction.magnitude:0} м";
+            RefreshControls(state, map);
         }
 
         void Hint(Sprite icon, string message)

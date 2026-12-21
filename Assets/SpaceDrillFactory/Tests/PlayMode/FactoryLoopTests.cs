@@ -1,0 +1,214 @@
+using System.Collections;
+using NUnit.Framework;
+using SpaceDrill.Core;
+using SpaceDrill.Runtime;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+namespace SpaceDrill.Tests
+{
+    public sealed class FactoryLoopTests
+    {
+        Transform player, sale, bar;
+        GameBootstrap game;
+        WorldState State => game.State;
+        float before;
+
+        [UnitySetUp]
+        public IEnumerator StartGame()
+        {
+            before = Time.captureDeltaTime;
+            Time.captureDeltaTime = .1f;
+            yield return SceneManager.LoadSceneAsync("Graybox", LoadSceneMode.Single);
+            yield return null;
+            var camp = GameObject.Find("Camp");
+            camp.SendMessage("OnApplicationFocus", true);
+            player = camp.transform.Find("Scientist");
+            sale = camp.transform.Find("SellPad");
+            bar = camp.transform.Find("Expedition/Instruments");
+            game = camp.GetComponent<GameBootstrap>();
+        }
+
+        [TearDown]
+        public void RestoreTime() => Time.captureDeltaTime = before;
+
+        void Click(string key)
+        {
+            var button = bar.Find(key).GetComponent<Button>();
+            Assert.That(button.isActiveAndEnabled && button.interactable, Is.True, key);
+            var click = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
+            button.OnPointerClick(click);
+        }
+
+        IEnumerator Stand(Transform target, int frames)
+        {
+            player.position = target.position;
+            for (int i = 0; i < frames; ++i) yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator FirstEightIceFundACompleteRelayAndOneRefund()
+        {
+            var initial = GameObject.Find("Bore_000").transform;
+            for (int i = 0; i < 4; ++i)
+            {
+                yield return Stand(initial, i == 0 ? 125 : 6);
+                Assert.That(State.BackpackCount, Is.EqualTo(2));
+                yield return Stand(sale, 6);
+            }
+            Assert.That(State.Coins, Is.EqualTo(40));
+            var source = GameObject.Find("Bore_099").transform;
+            var equipment = game.GetComponent<EquipmentView>();
+            yield return Stand(source, 2);
+            Click("Purchase");
+            yield return Stand(source, 7);
+            var partial = State.Shop.Get(PurchaseKind.Drill, 99);
+            Assert.That(partial.Paid, Is.InRange(1L, 17L));
+            yield return Stand(sale, 6);
+            Assert.That(State.Shop.Get(PurchaseKind.Drill, 99).Paid, Is.EqualTo(partial.Paid));
+            yield return Stand(source, 14);
+            Assert.That(State.Shop.Get(PurchaseKind.Drill, 99).Owned, Is.True);
+            var drill = source.Find("DrillSocket/AutoDrill");
+            Assert.That(drill.gameObject.activeInHierarchy, Is.True);
+
+            for (int i = 0; i < 2; ++i)
+            {
+                var slot = equipment.Slot(i);
+                yield return Stand(slot, 2);
+                Click("Purchase");
+                yield return Stand(slot, 12);
+                Assert.That(slot.Find("RobotSocket/RobotPenguin/Model").gameObject.activeInHierarchy, Is.True);
+                Assert.That(State.Relays.Get(i).Direction, Is.EqualTo(RelayDirection.Off));
+                Click("Forward");
+                yield return Stand(slot, 2);
+                Assert.That(State.Relays.Get(i).Direction, Is.EqualTo(RelayDirection.Forward));
+            }
+            Assert.That(State.Coins, Is.EqualTo(4));
+            yield return Stand(sale, 115);
+            Assert.That(State.Coins, Is.EqualTo(44));
+            Assert.That(State.BackpackCount, Is.Zero);
+            Assert.That(State.CompletedCount, Is.EqualTo(2));
+            Assert.That(State.Relays.Get(0).Count + State.Relays.Get(1).Count, Is.Zero);
+
+            yield return Stand(source, 2);
+            Click("Sell");
+            yield return Stand(source, 2);
+            Assert.That(State.Coins, Is.EqualTo(44));
+            Click("Sell");
+            yield return Stand(source, 3);
+            Assert.That(State.Coins, Is.EqualTo(60));
+            Assert.That(drill.gameObject.activeInHierarchy, Is.False);
+        }
+
+        IEnumerator WalkTo(Transform target)
+        {
+            var movement = game.GetComponent<GrayboxMovement>();
+            for (int i = 0; i < 50; i++)
+            {
+                var delta = target.position - player.position;
+                var axis = new Vector2(delta.x, delta.z);
+                if (axis.magnitude < .9f) yield break;
+                movement.Move(axis.normalized, .1f);
+                yield return null;
+            }
+            Assert.Fail($"Could not reach {target.name} from {player.position}");
+        }
+
+        [UnityTest]
+        public IEnumerator WalkToFirstAutomaticSale() => WalkRoute(false);
+
+        [UnityTest]
+        public IEnumerator WalkToFirstAutomaticSaleAfterUpgradingBag() => WalkRoute(true);
+
+        IEnumerator WalkRoute(bool upgrade)
+        {
+            var initial = GameObject.Find("Bore_000").transform;
+            var source = GameObject.Find("Bore_099").transform;
+            var equipment = game.GetComponent<EquipmentView>();
+            var startTick = State.Tick;
+            int trips = upgrade ? 3 : 4;
+            for (int i = 0; i < trips; i++)
+            {
+                yield return WalkTo(initial);
+                int load = upgrade && i == 1 ? 4 : 2;
+                for (int j = 0; j < 80 && State.BackpackCount < load; j++) yield return null;
+                Assert.That(State.BackpackCount, Is.EqualTo(load));
+                yield return WalkTo(sale);
+                for (int j = 0; j < 10 && State.BackpackCount > 0; j++) yield return null;
+                Assert.That(State.BackpackCount, Is.Zero);
+                if (upgrade && i == 0)
+                {
+                    Click("Purchase");
+                    for (int j = 0; j < 5; j++) yield return null;
+                    Assert.That(State.BackpackCapacity, Is.EqualTo(4));
+                }
+            }
+            Assert.That(State.Coins, Is.EqualTo(upgrade ? 36 : 40));
+            yield return WalkTo(source);
+            Click("Purchase");
+            for (int j = 0; j < 20 && !State.Shop.Get(PurchaseKind.Drill, 99).Owned; j++) yield return null;
+            Assert.That(State.Shop.Get(PurchaseKind.Drill, 99).Owned, Is.True);
+            for (int i = 0; i < 2; i++)
+            {
+                yield return WalkTo(equipment.Slot(i));
+                Click("Purchase");
+                for (int j = 0; j < 12 && !State.Shop.Get(PurchaseKind.Robot, i).Owned; j++) yield return null;
+                Click("Forward");
+                yield return null;
+            }
+            int left = upgrade ? 0 : 4;
+            Assert.That(State.Coins, Is.EqualTo(left));
+            for (int j = 0; j < 20 && State.Coins == left; j++) yield return null;
+            Assert.That(State.Coins, Is.EqualTo(left + 5));
+            float elapsed = (State.Tick - startTick) / (float)Balance.Parse(game.Profile.text).Hz;
+            Debug.Log($"First automated sale, {trips} trips: {elapsed:F2} s");
+            Assert.That(elapsed, Is.LessThan(120));
+        }
+
+        [UnityTest]
+        public IEnumerator FarSideIceCanReachTheOnlyReceiverOnFoot()
+        {
+            var source = GameObject.Find("Bore_050").transform;
+            var movement = game.GetComponent<GrayboxMovement>();
+            yield return Stand(source, 36);
+            Assert.That(State.BackpackCount, Is.EqualTo(2));
+            int frames = 0;
+            while (!game.AtReceiver && frames < 360)
+            {
+                movement.Move(Vector2.up, .1f);
+                frames++;
+                yield return null;
+            }
+            Debug.Log($"Far side to sale zone: {frames} x 0.1 s");
+            Assert.That(game.AtReceiver, Is.True);
+            Assert.That(frames, Is.InRange(325, 335));
+            for (int i = 0; i < 5; i++) yield return null;
+            Assert.That(State.Coins, Is.EqualTo(10));
+            Assert.That(State.BackpackCount, Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator BackpackPaymentRequiresANewSelectionForEachLevel()
+        {
+            var source = GameObject.Find("Bore_000").transform;
+            yield return Stand(source, 36);
+            yield return Stand(sale, 6);
+            Assert.That(State.Coins, Is.EqualTo(10));
+            Click("Purchase");
+            yield return Stand(sale, 2);
+            Assert.That(State.BackpackCapacity, Is.EqualTo(2));
+            yield return Stand(source, 4);
+            Assert.That(State.Coins, Is.EqualTo(8));
+            yield return Stand(sale, 2);
+            Click("Purchase");
+            yield return Stand(sale, 40);
+            Assert.That(State.BackpackCapacity, Is.EqualTo(4));
+            Assert.That(State.Coins, Is.EqualTo(6));
+            Assert.That(State.Shop.Get(PurchaseKind.Backpack, 1).Paid, Is.Zero);
+            Assert.That(bar.Find("Cargo/Value").GetComponent<Text>().text, Is.EqualTo("0/4"));
+        }
+    }
+}

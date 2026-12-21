@@ -15,7 +15,7 @@ namespace SpaceDrill.Tests
         public void RingRunsClockwiseFromNorthAndClosesWithEqualSpacing()
         {
             Assert.That(BoreRing.Count, Is.EqualTo(100));
-            const double spacing = 2;
+            const double spacing = 5;
             double radius = spacing / (2 * Math.Sin(Math.PI / 100));
             for (int i = 0; i < BoreRing.Count; i++)
             {

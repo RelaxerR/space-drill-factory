@@ -1,3 +1,4 @@
+using SpaceDrill.Core;
 using UnityEngine;
 
 namespace SpaceDrill.Runtime
@@ -6,7 +7,6 @@ namespace SpaceDrill.Runtime
     public sealed class GrayboxMovement : MonoBehaviour
     {
         const float Speed = 4.5f;
-        const float ShoreRadius = 37.5f;
         const float Skin = .02f;
         const int Mouse = -1;
 
@@ -16,6 +16,7 @@ namespace SpaceDrill.Runtime
         CapsuleCollider capsule;
         Camera local;
         Camera overview;
+        float ringRadius, shoreRadius;
         bool paused;
         bool focused = true;
 
@@ -31,9 +32,11 @@ namespace SpaceDrill.Runtime
             }
         }
 
-        public void Initialize(Transform scientist, Camera local, Camera overview)
+        public void Initialize(Transform scientist, Camera local, Camera overview, float pitch)
         {
             player = scientist;
+            ringRadius = (float)BoreRing.Position(0, pitch).Z;
+            shoreRadius = GrayboxLayout.ShoreRadius(pitch);
             capsule = player.GetComponent<CapsuleCollider>();
             this.local = local;
             this.overview = overview;
@@ -111,7 +114,7 @@ namespace SpaceDrill.Runtime
         Vector3 Slide(Vector3 position, Vector3 remaining)
         {
             float radius = capsule.radius;
-            float limit = ShoreRadius - radius - Skin;
+            float limit = shoreRadius - radius - Skin;
             // The scientist is upright, unit scale, feet on the flat XZ surface.
             // Lift the query slightly so the two floor meshes never block their shared seam.
             Vector3 bottom = Vector3.up * (radius + Skin);
@@ -151,21 +154,22 @@ namespace SpaceDrill.Runtime
 
         void UpdateCameras()
         {
-            // Preserve the graybox camera angles. Stop panning before the outer edge
-            // so adjacent bores stay visible even on tall portrait displays.
-            // At the shore the pack can extend another metre beyond the player's pivot.
-            float edge = Mathf.InverseLerp(33f, 37f, player.position.magnitude);
-            local.orthographicSize = Mathf.Max(5.4f, 3.5f / local.aspect) + edge * .8f / local.aspect;
-            Vector3 target = Vector3.ClampMagnitude(player.position, 34.5f);
+            // Seven metres across at spawn. On the wider shore keep both the
+            // scientist (including the pack) and the nearest ring segment in view.
+            var ring = Vector3.ClampMagnitude(player.position, ringRadius);
+            var target = (player.position + ring) * .5f;
+            float offset = Vector3.Distance(target, player.position);
+            float halfWidth = Mathf.Max(3.5f, offset + 1.5f);
+            local.orthographicSize = Mathf.Max(halfWidth / local.aspect, Mathf.Max(5.4f, offset + 2.5f));
             local.transform.position = target - local.transform.forward * 24f;
 
             Rect safe = Screen.safeArea;
             float inset = Mathf.Max(safe.xMin, Screen.width - safe.xMax);
             float safeFraction = Mathf.Max(.5f, 1 - 2 * inset / Mathf.Max(1, Screen.width));
-            overview.orthographicSize = Mathf.Max(68, 40 / (overview.aspect * safeFraction));
+            overview.orthographicSize = (shoreRadius + 2.5f) / Mathf.Min(1, overview.aspect * safeFraction);
         }
 
-        internal GrayboxJoystick Stick => stick;
+        public GrayboxJoystick Stick => stick;
         internal Vector2 OnMap(Vector3 point) => overview.WorldToScreenPoint(point);
         internal Vector2 MapPosition => OnMap(player.position);
         internal float MapHeading => overview.transform.eulerAngles.y - player.eulerAngles.y;

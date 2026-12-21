@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SpaceDrill.Core;
 using SpaceDrill.Runtime;
 using UnityEngine;
 
@@ -6,15 +7,25 @@ namespace SpaceDrill.Tests
 {
     public sealed class GrayboxMovementTests
     {
+        const float Pitch = 5f;
         GameObject root;
         Transform player;
         Camera local;
         Camera overview;
         GrayboxMovement movement;
+        CapsuleCollider sceneScientist;
 
         [SetUp]
         public void SetUp()
         {
+            // Another PlayMode fixture can leave Graybox loaded in the default
+            // physics scene. Its separate scientist stands on the north path.
+            var existing = GameObject.Find("Camp/Scientist")?.GetComponent<CapsuleCollider>();
+            if (existing && existing.enabled)
+            {
+                sceneScientist = existing;
+                sceneScientist.enabled = false;
+            }
             root = new GameObject("Movement fixture");
             player = Child("Scientist");
             CapsuleCollider capsule = player.gameObject.AddComponent<CapsuleCollider>();
@@ -25,7 +36,7 @@ namespace SpaceDrill.Tests
             local = CreateCamera("Local", 55, 24);
             overview = CreateCamera("Overview", 78, 100);
             movement = root.AddComponent<GrayboxMovement>();
-            movement.Initialize(player, local, overview);
+            movement.Initialize(player, local, overview, Pitch);
             root.SendMessage("OnApplicationFocus", true);
         }
 
@@ -47,7 +58,12 @@ namespace SpaceDrill.Tests
         }
 
         [TearDown]
-        public void TearDown() => Object.DestroyImmediate(root);
+        public void TearDown()
+        {
+            if (sceneScientist) sceneScientist.enabled = true;
+            sceneScientist = null;
+            Object.DestroyImmediate(root);
+        }
 
         [Test]
         public void DragOwnsOnlyOnePointerAndStartsInsideLowerSafeArea()
@@ -108,15 +124,18 @@ namespace SpaceDrill.Tests
             movement.Move(new Vector2(1, -1), .5f);
             Assert.That(player.position.z, Is.LessThan(-1));
             Assert.That(player.position.x, Is.LessThanOrEqualTo(2.11f));
-            movement.Move(Vector2.down, 20);
-            Assert.That(player.position.magnitude, Is.InRange(37f, 37.11f));
+            movement.Move(Vector2.down, 30);
+            Assert.That(player.position.magnitude, Is.EqualTo(93.75f - .39f - .02f).Within(.001f));
             Assert.That(player.position.y, Is.Zero);
         }
 
-        [Test]
-        public void OverviewFitsRingAndReturnsToLocalViewAtEdge()
+        [TestCase(16f)]
+        [TestCase(19.5f)]
+        [TestCase(20f)]
+        public void OverviewFitsRingAndReturnsToLocalViewAtEdge(float height)
         {
-            movement.Move(Vector2.right, 10);
+            local.aspect = overview.aspect = 9f / height;
+            movement.Move(Vector2.right, 30);
             Vector3 start = player.position;
             movement.IsOverview = true;
             Assert.That(local.enabled, Is.False);
@@ -124,8 +143,11 @@ namespace SpaceDrill.Tests
             movement.Move(Vector2.left, 1);
             Assert.That(player.position, Is.EqualTo(start));
             AssertInView(overview, start);
-            for (int i = 0; i < 100; i++)
-                AssertInView(overview, Quaternion.Euler(0, i * 3.6f, 0) * Vector3.forward * 31.8362f);
+            for (int i = 0; i < BoreRing.Count; i++)
+            {
+                var (x, z) = BoreRing.Position(i, Pitch);
+                AssertInView(overview, new Vector3((float)x, 0, (float)z));
+            }
 
             movement.IsOverview = false;
             Assert.That(local.enabled, Is.True);
@@ -133,8 +155,26 @@ namespace SpaceDrill.Tests
             AssertInView(local, start);
             // Turning towards the centre puts the backpack outside the player's radius.
             AssertInView(local, start + Vector3.right * .95f + Vector3.up * 2.5f);
-            AssertInView(local, new Vector3(31.77f, 0, 2));
-            AssertInView(local, new Vector3(31.77f, 0, -2));
+            var east = (float)BoreRing.Position(25, Pitch).X;
+            AssertInView(local, new Vector3(east - .75f, 0, 0));
+            AssertInView(local, new Vector3(east, 0, Pitch));
+            AssertInView(local, new Vector3(east, 0, -Pitch));
+        }
+
+        [TestCase(2f)]
+        [TestCase(5f)]
+        public void MovementStopsAtTheProfileShoreInEveryDirection(float pitch)
+        {
+            movement.Initialize(player, local, overview, pitch);
+            foreach (var axis in new[] { Vector2.up, Vector2.left, Vector2.down, Vector2.right, Vector2.one })
+            {
+                player.position = Vector3.zero;
+                movement.Move(axis, 30);
+                var limit = 37.5f * pitch / 2 - .39f - .02f;
+                Assert.That(player.position.magnitude, Is.EqualTo(limit).Within(.001f));
+                movement.IsOverview = false;
+                AssertInView(local, player.position + player.position.normalized * .95f + Vector3.up * 2.5f);
+            }
         }
 
         static void AssertInView(Camera camera, Vector3 position)

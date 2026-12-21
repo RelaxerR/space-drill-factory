@@ -144,11 +144,12 @@ namespace SpaceDrill.Runtime
                 var bore = state.Bores[i];
                 var view = points[i];
                 view.Output.Show(ice, bore.OutputCount);
+                bool installed = state.Shop.Get(PurchaseKind.Drill, i).Owned;
                 Status status = bore.Complete ? Status.Complete
                     : bore.Blocked ? Status.Paused
-                    : i == targetIndex ? Status.Drilling
+                    : installed || i == targetIndex ? Status.Drilling
                     : bore.Depth > 0 ? Status.Paused : Status.Free;
-                if (status == Status.Drilling)
+                if (status == Status.Drilling && !installed)
                     auger.Rotate(0, 540f * deltaTime, 0);
                 if (view.Status != status)
                     SetStatus(view, status);
