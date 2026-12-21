@@ -1,18 +1,22 @@
 name: PR version
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
-    types: [opened, reopened, synchronize, labeled, unlabeled]
-permissions:
-  contents: write
-  pull-requests: read
-  actions: write
+    types: [opened, reopened, synchronize, labeled, unlabeled, ready_for_review]
+permissions: {}
 concurrency:
   group: pr-version-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  # Finish the write and its CI dispatch even if another PR event arrives.
+  cancel-in-progress: false
 jobs:
   bump:
-    if: github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.event.pull_request.head.ref, 'release/')
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.head_ref, 'release/')
+    permissions:
+      contents: write
+      pull-requests: read
+      actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
