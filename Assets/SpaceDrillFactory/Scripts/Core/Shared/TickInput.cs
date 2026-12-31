@@ -16,10 +16,12 @@ namespace SpaceDrill.Core
         public int Slot { get; }
         public long SellId { get; }
         public RelayDirection? Route { get; }
+        public RelayPlacement? Placement { get; }
+        public RelayLink? Link { get; }
 
         public TickInput(int boreIndex, int pickupIndex, bool atReceiver,
             PurchaseKind purchase = PurchaseKind.None, int slot = 0, long sellId = 0,
-            RelayDirection? route = null)
+            RelayDirection? route = null, RelayPlacement? placement = null, RelayLink? link = null)
         {
             if (boreIndex < -1 || boreIndex >= BoreRing.Count)
                 throw new ArgumentOutOfRangeException(nameof(boreIndex));
@@ -33,6 +35,8 @@ namespace SpaceDrill.Core
             Slot = slot;
             SellId = sellId;
             Route = route;
+            Placement = placement;
+            Link = link;
         }
     }
 }

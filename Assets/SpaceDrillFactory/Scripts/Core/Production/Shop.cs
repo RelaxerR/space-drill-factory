@@ -65,7 +65,8 @@ namespace SpaceDrill.Core
         }
 
         readonly Balance balance;
-        readonly Category drills, robots, filters, upgrade, backpack;
+        readonly Category drills, filters, upgrade, backpack;
+        Category robots;
         long lastId;
 
         public bool Upgraded => upgrade.Slots[0].Id > 0;
@@ -81,6 +82,9 @@ namespace SpaceDrill.Core
             upgrade = new Category(1, balance.DrillUpgradeCost, 1m);
             backpack = new Category(balance.BackpackCosts);
         }
+
+        internal void EnableFreeRobotOffers() =>
+            robots = new Category(RelayNetwork.PlacementLimit, balance.RobotBase, balance.RobotGrowth);
 
         static (BigInteger, BigInteger) Fraction(decimal value)
         {

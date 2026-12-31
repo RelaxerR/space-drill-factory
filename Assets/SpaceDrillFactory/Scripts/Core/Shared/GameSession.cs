@@ -26,12 +26,22 @@ namespace SpaceDrill.Core
             return new GameSession(balance);
         }
 
+        public void ConfigureRelayGeometry(IReadOnlyList<RelayPosition> bores, RelayPosition receiver,
+            float range = RelayNetwork.DefaultRange, Func<RelayPosition, bool> canPlace = null)
+        {
+            if (State.Tick != 0) throw new InvalidOperationException("Set up relay geometry before stepping.");
+            State.Relays.ConfigureGeometry(bores, receiver, range, canPlace);
+            State.Shop.EnableFreeRobotOffers();
+        }
+
         // One fixed foreground tick. Idle frames and pauses are handled by the caller.
         public StepResult Step(TickInput input)
         {
             State.Tick++;
             events = null;
-            if (input.Route.HasValue)
+            if (State.Relays.FreePlacement)
+                State.Relays.ApplyCommands(State, input.Placement, input.Link);
+            else if (input.Route.HasValue)
                 State.Relays.Configure(State, input.Slot, input.Route.Value);
             State.Relays.Finish(State, onRelayEvent);
             PickUp(input.PickupIndex);
@@ -66,6 +76,9 @@ namespace SpaceDrill.Core
                 return;
             }
 
+            if (State.Relays.FreePlacement && input.Purchase == PurchaseKind.Robot &&
+                !State.Relays.CanPayRobot(input.Slot))
+                return;
             State.Shop.Step(State, input.Purchase, input.Slot);
             long paid = before - State.Coins;
             if (paid <= 0) return;
@@ -77,7 +90,8 @@ namespace SpaceDrill.Core
         void PickUp(int index)
         {
             BoreState bore = index < 0 ? null : State.Bores[index];
-            IceItem item = bore != null && bore.OutputCount > 0 && State.BackpackCount < State.BackpackCapacity
+            IceItem item = bore != null && !State.Relays.BoreTransferActive(index) &&
+                bore.OutputCount > 0 && State.BackpackCount < State.BackpackCapacity
                 ? bore.Output.Peek() : default;
 
             if (State.Pickup.Ready(item.Id, balance.PickupTicks) && State.TryMove(item, bore))
