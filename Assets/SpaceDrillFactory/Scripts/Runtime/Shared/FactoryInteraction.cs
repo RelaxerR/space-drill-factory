@@ -116,6 +116,17 @@ namespace SpaceDrill.Runtime
         public Transform Guide(out string hint)
         {
             hint = null;
+            if (Planning?.Available == true)
+            {
+                for (int i = 0; i < state.Relays.Count; i++)
+                {
+                    var offer = state.Shop.Get(PurchaseKind.Robot, i);
+                    if (offer.Owned || state.Coins < offer.Price - offer.Paid) continue;
+                    hint = $"Купите робота {i + 1}";
+                    return equipment.Slot(i);
+                }
+                return null;
+            }
             var source = state.Relays.SourceIndex;
             var drill = state.Shop.Get(PurchaseKind.Drill, source);
             bool hasIce = state.Bores[source].OutputCount > 0;
@@ -127,17 +138,6 @@ namespace SpaceDrill.Runtime
             }
 
             if (!drill.Owned && !hasIce) return null;
-            if (state.Relays.FreePlacement)
-            {
-                for (int i = 0; i < state.Relays.Count; i++)
-                {
-                    var offer = state.Shop.Get(PurchaseKind.Robot, i);
-                    if (offer.Owned || state.Coins < offer.Price - offer.Paid) continue;
-                    hint = $"Купите робота {i + 1}";
-                    return equipment.Slot(i);
-                }
-                return null;
-            }
             for (int i = 0; i < 2; i++)
             {
                 var robot = state.Shop.Get(PurchaseKind.Robot, i);

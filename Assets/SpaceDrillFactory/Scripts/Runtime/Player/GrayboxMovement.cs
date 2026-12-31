@@ -161,7 +161,7 @@ namespace SpaceDrill.Runtime
             var ring = Vector3.ClampMagnitude(player.position, ringRadius);
             var target = (player.position + ring) * .5f;
             float offset = Vector3.Distance(target, player.position);
-            float halfWidth = Mathf.Max(3.5f, offset + 1.5f);
+            float halfWidth = Mathf.Max(3.5f, offset + 1.5f, PlanningRange + 1f);
             local.orthographicSize = Mathf.Max(halfWidth / local.aspect, Mathf.Max(5.4f, offset + 2.5f));
             local.transform.position = target - local.transform.forward * 24f;
 
@@ -171,7 +171,8 @@ namespace SpaceDrill.Runtime
             overview.orthographicSize = (shoreRadius + 2.5f) / Mathf.Min(1, overview.aspect * safeFraction);
         }
 
-        public bool Planning { get; internal set; }
+        internal float PlanningRange { get; set; }
+        public bool Planning => PlanningRange > 0f;
         internal bool PlanningJoystickArea(Vector2 screen) =>
             Vector2.Distance(screen, stick.Center) <= stick.Radius;
 

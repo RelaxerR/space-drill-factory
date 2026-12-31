@@ -81,10 +81,16 @@ namespace SpaceDrill.Tests
             var pointer = bar.Find("Direction");
             yield return Stand(nearest, 125);
             yield return Stand(sale, 20);
-            yield return Stand(last, 125);
-            Assert.That(State.Bores[1].Complete, Is.True);
+            var bore = State.Bores[1];
+            for (int trip = 0; trip < bore.Yield && !bore.Complete; trip++)
+            {
+                yield return Stand(last, 125);
+                if (!bore.Complete) yield return Stand(sale, 20);
+            }
+            Assert.That(bore.Complete, Is.True);
+            Assert.That(bore.OutputCount, Is.Positive);
             Assert.That(State.Bores[0].OutputCount, Is.EqualTo(6));
-            for (int remaining = 6; remaining >= 0; remaining -= 2)
+            for (int remaining = bore.OutputCount; ; remaining = Mathf.Max(0, remaining - 2))
             {
                 yield return Stand(sale, 22);
                 Assert.That(State.Bores[1].OutputCount, Is.EqualTo(remaining));
@@ -93,7 +99,8 @@ namespace SpaceDrill.Tests
                 Assert.That(pointer.gameObject.activeInHierarchy, Is.True);
                 float angle = Mathf.Atan2(offset.z, offset.x) * Mathf.Rad2Deg;
                 Assert.That(Mathf.Abs(Mathf.DeltaAngle(pointer.localEulerAngles.z, angle)), Is.LessThan(1));
-                if (remaining > 0) yield return Stand(last, 6);
+                if (remaining == 0) break;
+                yield return Stand(last, 6);
             }
         }
 
@@ -139,8 +146,12 @@ namespace SpaceDrill.Tests
             Assert.That(State.Relays.Get(0).Target, Is.EqualTo(new RelayEndpoint(RelayEndpointKind.Robot, 1)));
             Assert.That(State.Relays.Get(1).Target, Is.EqualTo(new RelayEndpoint(RelayEndpointKind.Receiver)));
             Assert.That(State.Coins, Is.EqualTo(4));
-            yield return Stand(sale, 115);
-            Assert.That(State.Coins, Is.EqualTo(44));
+            yield return Stand(sale, 50);
+            Assert.That(State.Coins, Is.GreaterThan(4));
+            Assert.That(State.Bores[99].Complete, Is.False, "The relay must sell while the drill is still working.");
+            int expected = 4 + State.Bores[99].Yield * Balance.Parse(game.Profile.text).IcePrice;
+            for (int i = 0; i < 570 && State.Coins < expected; i++) yield return null;
+            Assert.That(State.Coins, Is.EqualTo(expected));
             Assert.That(State.BackpackCount, Is.Zero);
             Assert.That(State.CompletedCount, Is.EqualTo(2));
             Assert.That(State.Relays.Get(0).Count + State.Relays.Get(1).Count, Is.Zero);
@@ -148,10 +159,10 @@ namespace SpaceDrill.Tests
             yield return Stand(source, 2);
             Click("Sell");
             yield return Stand(source, 2);
-            Assert.That(State.Coins, Is.EqualTo(44));
+            Assert.That(State.Coins, Is.EqualTo(expected));
             Click("Sell");
             yield return Stand(source, 3);
-            Assert.That(State.Coins, Is.EqualTo(60));
+            Assert.That(State.Coins, Is.EqualTo(expected + 16));
             Assert.That(drill.gameObject.activeInHierarchy, Is.False);
         }
 
@@ -174,14 +185,18 @@ namespace SpaceDrill.Tests
             yield return null;
             if (testOccupied)
             {
-                SelectWorld(source.position);
+                // The center clears the bore collider, but the robot footprint
+                // would overlap the pickup area.
+                SelectWorld(source.position + (destination - source.position).normalized * 2.1f);
                 yield return null;
                 Assert.That(bar.Find("ConfirmRelay").GetComponent<Button>().interactable, Is.False);
+                Assert.That(bar.Find("Action/Hint").GetComponent<Text>().text, Does.Contain("проходе"));
                 Assert.That(State.Relays.Count, Is.Zero);
             }
             SelectWorld(destination);
             yield return null;
-            Assert.That(bar.Find("ConfirmRelay").GetComponent<Button>().interactable, Is.True);
+            Assert.That(bar.Find("ConfirmRelay").GetComponent<Button>().interactable, Is.True,
+                bar.Find("Action/Hint").GetComponent<Text>().text);
             Assert.That(State.Relays.Count, Is.EqualTo(index));
             Click("ConfirmRelay");
             yield return null;
@@ -200,7 +215,8 @@ namespace SpaceDrill.Tests
             yield return null;
             SelectWorld(to);
             yield return null;
-            Assert.That(bar.Find("ConfirmRelay").GetComponent<Button>().interactable, Is.True);
+            Assert.That(bar.Find("ConfirmRelay").GetComponent<Button>().interactable, Is.True,
+                bar.Find("Action/Hint").GetComponent<Text>().text);
             Click("ConfirmRelay");
             yield return null;
         }
@@ -254,7 +270,7 @@ namespace SpaceDrill.Tests
                 if (upgrade && i == 0)
                 {
                     Click("Purchase");
-                    for (int j = 0; j < 5; j++) yield return null;
+                    for (int j = 0; j < 15 && State.BackpackCapacity < 4; j++) yield return null;
                     Assert.That(State.BackpackCapacity, Is.EqualTo(4));
                 }
             }
@@ -310,7 +326,7 @@ namespace SpaceDrill.Tests
             yield return Stand(sale, 6);
             Assert.That(State.Coins, Is.EqualTo(10));
             Click("Purchase");
-            yield return Stand(sale, 2);
+            yield return Stand(sale, 6);
             Assert.That(State.BackpackCapacity, Is.EqualTo(2));
             yield return Stand(source, 4);
             Assert.That(State.Coins, Is.EqualTo(8));

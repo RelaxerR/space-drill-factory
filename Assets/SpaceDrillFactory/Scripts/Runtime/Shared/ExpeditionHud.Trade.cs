@@ -168,10 +168,7 @@ namespace SpaceDrill.Runtime
             relayGround.color = Color.clear;
             relayGround.canvasRenderer.cullTransparentMesh = false;
             relayGround.gameObject.SetActive(false);
-            relayGround.gameObject.AddComponent<RelayGroundInput>().Select = screen =>
-            {
-                if (!movement.PlanningJoystickArea(screen)) factory.Planning.Select(screen);
-            };
+            relayGround.gameObject.AddComponent<RelayGroundInput>().Select = factory.Planning.Select;
         }
 
         void DescribePlanning(RelayPlanning planner)
@@ -189,11 +186,13 @@ namespace SpaceDrill.Runtime
         {
             if (!planner.Available) return;
             int slot = planner.OfferSlot;
-            var offer = state.Shop.Get(PurchaseKind.Robot, slot);
-            bool pending = slot < state.Relays.Count;
-            string place = pending ? "Перенести место" : $"Место робота {slot + 1}";
-            addRelay.Show(kit.Robot, $"{place}\n{FormatCoins(offer.Price - offer.Paid)} мон.",
-                slot < RelayNetwork.PlacementLimit);
+            if (slot < RelayNetwork.PlacementLimit)
+            {
+                var offer = state.Shop.Get(PurchaseKind.Robot, slot);
+                bool pending = slot < state.Relays.Count;
+                string place = pending ? "Перенести место" : $"Место робота {slot + 1}";
+                addRelay.Show(kit.Robot, $"{place}\n{FormatCoins(offer.Price - offer.Paid)} мон.");
+            }
             if (state.Relays.Count > 0) routeRelay.Show(kit.Arrow, "Выбрать маршрут");
 
             if (!factory.AtRobot || state.BackpackCount >= state.BackpackCapacity) return;
@@ -201,8 +200,8 @@ namespace SpaceDrill.Runtime
             if (factory.Current.Owned)
             {
                 string status = !relay.Target.HasValue ? "Укажите цель" :
-                    relay.Blocked ? "Затор" : relay.RouteIssue != RelayIssue.None
-                    ? RelayPlanning.IssueText(relay.RouteIssue) : RelayPlanning.Name(relay.Target.Value);
+                    relay.RouteIssue != RelayIssue.None ? RelayPlanning.IssueText(relay.RouteIssue)
+                    : relay.Blocked ? "Затор" : RelayPlanning.Name(relay.Target.Value);
                 pointer.gameObject.SetActive(false);
                 symbol.gameObject.SetActive(true);
                 Hint(kit.Queue, $"Робот {factory.Slot + 1} • {relay.Count}/{balance.RobotCapacity} • {status}");

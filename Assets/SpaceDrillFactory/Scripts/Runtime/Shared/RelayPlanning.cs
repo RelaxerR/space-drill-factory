@@ -188,20 +188,27 @@ namespace SpaceDrill.Runtime
 
         public bool FitsScene(RelayPosition position)
         {
-            var world = World(position);
+            var world = new Vector2(position.X, position.Z);
             if (world.sqrMagnitude > Mathf.Pow(shoreRadius - Footprint, 2)) return false;
+            if (Overlaps(world, receiver.position, GameBootstrap.ReceiverRadius)) return false;
+            foreach (var bore in bores)
+                if (Overlaps(world, bore.position, GameBootstrap.PickupRadius)) return false;
 
-            // Leave the sale pad and its approach from the lagoon side clear,
-            // even when the remaining links use all of the adjacent floor.
-            var pad = salePad.position;
-            if (Vector2.Distance(new Vector2(world.x, world.z),
-                    new Vector2(pad.x, Mathf.Clamp(world.z, pad.z - 2.25f, pad.z))) < 1.55f)
-                return false;
-            return true;
+            // Reserve the sell pad and the approach from the lagoon side.
+            var approach = salePad.position;
+            approach.z = Mathf.Clamp(world.y, approach.z - 2.25f, approach.z);
+            return !Overlaps(world, approach, GameBootstrap.SalePadRadius);
+        }
+
+        static bool Overlaps(Vector2 world, Vector3 center, float zone)
+        {
+            float clearance = zone + Footprint;
+            return (world - new Vector2(center.x, center.z)).sqrMagnitude < clearance * clearance;
         }
 
         public string Hint()
         {
+            if (source.HasValue && source.Equals(target)) return "Нельзя выбрать себя";
             if (!Valid) return IssueText(issue);
             return Editing switch
             {

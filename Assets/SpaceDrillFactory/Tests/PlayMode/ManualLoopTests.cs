@@ -72,7 +72,7 @@ namespace SpaceDrill.Tests
                 for (int i = 0; i < 22; i++) yield return null;
                 Assert.That(game.TargetIndex, Is.Zero);
                 var bore = state.Bores[0];
-                Assert.That(bore.Depth, Is.InRange(1, profile.Depth - 1));
+                Assert.That(bore.Depth, Is.InRange(1, bore.TargetDepth - 1));
                 Assert.That(GameObject.Find("Bore_000/Depth"), Is.Not.Null);
 
                 movement.Move(Vector2.down, .6f);
@@ -139,7 +139,7 @@ namespace SpaceDrill.Tests
                         yield return null;
                     }
                 }
-                Assert.That(state.Coins, Is.EqualTo(profile.InitialCoins + profile.Yield * profile.IcePrice));
+                Assert.That(state.Coins, Is.EqualTo(profile.InitialCoins + bore.Yield * profile.IcePrice));
             }
             finally
             {

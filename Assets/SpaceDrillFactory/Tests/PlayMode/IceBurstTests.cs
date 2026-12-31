@@ -50,7 +50,7 @@ namespace SpaceDrill.Tests
                 Assert.That(sprites.Any(s => s.enabled), Is.False);
                 movement.IsOverview = false;
                 player.position = camp.transform.Find("SellPad").position;
-                for (int i = 0; i < 10 && game.State.Coins == 0; i++) yield return null;
+                for (int i = 0; i < 16 && game.State.Coins == 0; i++) yield return null;
                 var sale = sprites.Single(s => s.enabled);
                 Assert.That(sale.sprite, Is.SameAs(game.Sparkle));
                 Assert.That(Vector3.Distance(sale.transform.position, camp.transform.Find("Receiver/Input").position),

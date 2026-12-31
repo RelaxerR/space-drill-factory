@@ -185,7 +185,7 @@ namespace SpaceDrill.Runtime
             action.rectTransform.anchoredPosition = new Vector2(95, drilling ? -5 : -6);
             action.rectTransform.sizeDelta = new Vector2(520, drilling ? 50 : 80);
             track.gameObject.SetActive(drilling);
-            float depth = drilling ? (float)state.Bores[index].Depth / balance.Depth : 0;
+            float depth = drilling ? (float)state.Bores[index].Depth / state.Bores[index].TargetDepth : 0;
             progress.gameObject.SetActive(depth > 0);
             progress.sizeDelta = new Vector2(TrackWidth * depth, 23);
 
@@ -197,7 +197,7 @@ namespace SpaceDrill.Runtime
             else if (drilling)
             {
                 var bore = state.Bores[index];
-                int percent = (int)(100L * bore.Depth / balance.Depth);
+                int percent = (int)(100L * bore.Depth / bore.TargetDepth);
                 Hint(kit.Drill, bore.Blocked ? "Выход заполнен. Заберите лёд"
                     : $"Скважина {index + 1}    •    Бурение {percent}%");
             }

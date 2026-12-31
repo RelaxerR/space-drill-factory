@@ -64,15 +64,13 @@ namespace SpaceDrill.Runtime
         Material navy, orange, gold, mint, aqua;
         GameObject ice;
         IceStack backpack;
-        int depthLimit;
         float elapsed;
         bool selling;
         readonly Transform[] path = new Transform[3];
 
         public void Initialize(Transform scientist, Transform[] bores, Transform receiver,
-            GameObject iceTemplate, int maxDepth)
+            GameObject iceTemplate)
         {
-            depthLimit = maxDepth;
             ice = iceTemplate;
             auger = scientist.Find("ToolSocket/HandDrill/Auger");
             backpack = new IceStack(scientist.Find("BackpackSocket"), .82f, -.09f);
@@ -155,7 +153,7 @@ namespace SpaceDrill.Runtime
                     SetStatus(view, status);
 
                 int filled = bore.Complete ? Segments : bore.Depth == 0 ? 0
-                    : Mathf.Clamp((int)((long)bore.Depth * Segments / depthLimit), 1, Segments - 1);
+                    : Mathf.Clamp((int)((long)bore.Depth * Segments / bore.TargetDepth), 1, Segments - 1);
                 if (view.Filled != filled)
                 {
                     view.Filled = filled;
