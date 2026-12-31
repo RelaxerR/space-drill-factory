@@ -12,7 +12,7 @@ namespace SpaceDrillFactory.Editor
     public sealed class GrayboxPlaySetup : IProcessSceneWithReport
     {
         const string ScenePath = "Assets/SpaceDrillFactory/Scenes/Graybox.unity";
-        const string ProfilePath = "Assets/SpaceDrillFactory/Config/Balance.csv";
+        const string ProfilePath = "Assets/SpaceDrillFactory/Config/BalanceDraft04.csv";
         public int callbackOrder => 0;
 
         public void OnProcessScene(Scene scene, BuildReport report)

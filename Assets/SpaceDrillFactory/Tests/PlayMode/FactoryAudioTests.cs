@@ -74,7 +74,7 @@ namespace SpaceDrill.Tests
                 Assert.That(sources.All(s => !s.isPlaying), Is.True);
                 movement.IsOverview = false;
                 player.position = camp.transform.Find("SellPad").position;
-                for (int i = 0; i < 10 && state.BackpackCount > 0; i++) yield return null;
+                for (int i = 0; i < 16 && state.BackpackCount > 0; i++) yield return null;
                 Assert.That(state.Coins, Is.EqualTo(5));
                 Assert.That(Gain("IceDrop"), Is.InRange(.01f, .8f));
                 Assert.That(Gain("ResourceSold"), Is.GreaterThan(0f));

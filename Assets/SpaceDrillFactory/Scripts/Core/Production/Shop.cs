@@ -27,6 +27,8 @@ namespace SpaceDrill.Core
         {
             public long Price, Paid, Id, Refund;
             public int Remainder;
+            public long PaymentTotal;
+            public int PaymentElapsed;
         }
 
         sealed class Category
@@ -65,7 +67,8 @@ namespace SpaceDrill.Core
         }
 
         readonly Balance balance;
-        readonly Category drills, robots, filters, upgrade, backpack;
+        readonly Category drills, filters, upgrade, backpack;
+        Category robots;
         long lastId;
 
         public bool Upgraded => upgrade.Slots[0].Id > 0;
@@ -81,6 +84,9 @@ namespace SpaceDrill.Core
             upgrade = new Category(1, balance.DrillUpgradeCost, 1m);
             backpack = new Category(balance.BackpackCosts);
         }
+
+        internal void EnableFreeRobotOffers() =>
+            robots = new Category(RelayNetwork.PlacementLimit, balance.RobotBase, balance.RobotGrowth);
 
         static (BigInteger, BigInteger) Fraction(decimal value)
         {
@@ -151,17 +157,25 @@ namespace SpaceDrill.Core
                     drills.Slots[source] = default;
                 }
             }
-            if (world.Coins <= 0) return;
+            if (world.Coins <= 0)
+            {
+                slot.PaymentTotal = 0;
+                slot.PaymentElapsed = 0;
+                return;
+            }
 
-            long work = (long)slot.Remainder + balance.PaymentRate;
-            slot.Remainder = (int)(work % balance.Hz);
-            long budget = Math.Min(world.Coins, work / balance.Hz);
-            if (budget == 0) return;
+            long price = slot.Price > 0 ? slot.Price : category.Prices[category.ReservedOrOwned];
+            long amount = balance.PaymentTicks > 0
+                ? TimedPayment(ref slot, price - slot.Paid, world.Coins)
+                : RatePayment(ref slot, price - slot.Paid, world.Coins);
+            if (amount == 0) return;
 
             if (slot.Price == 0)
-                slot.Price = category.Prices[category.ReservedOrOwned++];
+            {
+                slot.Price = price;
+                category.ReservedOrOwned++;
+            }
 
-            long amount = Math.Min(budget, slot.Price - slot.Paid);
             world.Coins -= amount;
             slot.Paid += amount;
             if (slot.Paid < slot.Price) return;
@@ -174,6 +188,35 @@ namespace SpaceDrill.Core
                 var (factor, scale) = Fraction(balance.DrillRefund);
                 slot.Refund = (long)(slot.Paid * factor / scale);
             }
+        }
+
+        long TimedPayment(ref Slot slot, long remaining, long coins)
+        {
+            // Until the first debit, another transaction can change the quote.
+            // Start a fresh interval when returning to a different quote.
+            if (slot.PaymentTotal == 0 || (slot.Paid == 0 && slot.PaymentTotal != remaining))
+            {
+                slot.PaymentTotal = remaining;
+                slot.PaymentElapsed = 0;
+            }
+
+            long total = slot.PaymentTotal;
+            long target = FixedDuration.TotalThrough(total, ++slot.PaymentElapsed, balance.PaymentTicks);
+            long amount = Math.Min(coins, target - (total - remaining));
+
+            if (amount == coins || amount == remaining)
+            {
+                slot.PaymentTotal = 0;
+                slot.PaymentElapsed = 0;
+            }
+            return amount;
+        }
+
+        long RatePayment(ref Slot slot, long remaining, long coins)
+        {
+            long work = (long)slot.Remainder + balance.PaymentRate;
+            slot.Remainder = (int)(work % balance.Hz);
+            return Math.Min(remaining, Math.Min(coins, work / balance.Hz));
         }
 
         internal bool Sell(WorldState world, int index, long expectedId)

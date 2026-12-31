@@ -43,11 +43,12 @@ namespace SpaceDrill.Tests
             Assert.That(radius - camp.transform.Find("SellPad").position.z, Is.EqualTo(10.536f).Within(.001f));
             Assert.That(camp.transform.Find("Receiver").lossyScale, Is.EqualTo(Vector3.one));
             var equipment = camp.GetComponent<EquipmentView>();
-            var firstSlot = equipment.Slot(0);
-            var source = ring.transform.GetChild(RelayNetwork.SourceBore);
-            Assert.That(firstSlot.position.x, Is.EqualTo(source.position.x).Within(.001f));
-            Assert.That(Vector3.Distance(firstSlot.position, source.position), Is.GreaterThan(1.48f + 1f));
-            Assert.That(Vector3.Distance(firstSlot.position, equipment.Slot(1).position), Is.EqualTo(2).Within(.001f));
+            Assert.That(camp.GetComponent<GameBootstrap>().State.Relays.FreePlacement, Is.True);
+            Assert.That(camp.GetComponent<GameBootstrap>().State.Relays.Count, Is.Zero);
+            Assert.That(equipment.Slot(0), Is.Null);
+            foreach (Transform prop in camp.transform)
+                if (prop.name == "RelaySlot")
+                    Assert.That(prop.gameObject.activeSelf, Is.False);
 
             Physics.SyncTransforms();
             var ice = GameObject.Find("IceLayer/IceCylinder").GetComponent<MeshCollider>();
@@ -74,11 +75,7 @@ namespace SpaceDrill.Tests
                     var planes = GeometryUtility.CalculateFrustumPlanes(local);
                     for (int i = 1; i < ring.transform.childCount; i++)
                         AssertOutside(planes, ring.transform.GetChild(i));
-                    AssertOutside(planes, firstSlot);
-                    AssertOutside(planes, equipment.Slot(1));
-                    foreach (Transform prop in camp.transform)
-                        if (prop.name == "RelaySource" || prop.name == "RelayRoute")
-                            AssertOutside(planes, prop);
+
                 }
             }
             finally

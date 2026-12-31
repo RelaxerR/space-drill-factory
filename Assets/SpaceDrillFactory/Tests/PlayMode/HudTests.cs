@@ -54,12 +54,15 @@ namespace SpaceDrill.Tests
             var camp = GameObject.Find("Camp");
             var bar = camp.transform.Find("Expedition/Instruments");
             var game = camp.GetComponent<GameBootstrap>();
-            var session = GameSession.Create(Balance.Parse(game.Profile.text));
+            var profile = Balance.Parse(game.Profile.text);
+            var session = GameSession.Create(profile);
             for (int i = 0; i < BoreRing.Count - 1; i++)
             {
                 var bore = session.State.Bores[i];
                 var input = new TickInput(i, i, true);
-                for (int j = 0; j < 300 && (!bore.Complete || bore.OutputCount > 0 || session.State.BackpackCount > 0); j++)
+                int miningTicks = Mathf.CeilToInt((float)bore.TargetDepth * profile.Hz / profile.HandRate);
+                int budget = miningTicks + bore.Yield * (profile.PickupTicks + profile.SaleTicks);
+                for (int j = 0; j < budget && (!bore.Complete || bore.OutputCount > 0 || session.State.BackpackCount > 0); j++)
                     session.Step(input);
             }
             for (int j = 0; j < 36; j++)
@@ -128,7 +131,8 @@ namespace SpaceDrill.Tests
                 Assert.That(direction.isActiveAndEnabled, Is.False);
                 Assert.That(depth.isActiveAndEnabled, Is.True);
                 float width = depth.rectTransform.rect.width;
-                Assert.That(width, Is.Positive);
+                float trackWidth = bar.Find("Action/Track").GetComponent<Image>().rectTransform.rect.width;
+                Assert.That(width / trackWidth, Is.EqualTo((float)bore.Depth / bore.TargetDepth).Within(.001f));
                 long tick = state.Tick;
                 int drilled = bore.Depth;
                 Assert.That(drilled, Is.InRange(1, bore.TargetDepth - 1));

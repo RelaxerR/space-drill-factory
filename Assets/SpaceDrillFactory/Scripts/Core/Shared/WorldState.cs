@@ -25,13 +25,14 @@ namespace SpaceDrill.Core
 
         public int LayerId { get; }
         public int BoreId { get; }
-        public int TargetDepth => balance.Depth;
-        public int Yield => balance.Yield;
+        public int TargetDepth { get; }
+        public int Yield { get; }
+        public int OutputCapacity { get; }
         public int Depth { get; private set; }
         public int Issued { get; private set; }
         public int OutputCount => Output.Count;
         public bool Complete => Depth == TargetDepth;
-        public bool Blocked => !Complete && NextIssued - Issued > balance.BoreCapacity - OutputCount;
+        public bool Blocked => !Complete && NextIssued - Issued > OutputCapacity - OutputCount;
 
         decimal Work => remainder + Rate;
         int NextDepth => (int)Math.Min(TargetDepth, Depth + decimal.Truncate(Work / balance.Hz));
@@ -43,6 +44,7 @@ namespace SpaceDrill.Core
             Rate = balance.HandRate;
             LayerId = layerId;
             BoreId = boreId;
+            (TargetDepth, Yield, OutputCapacity) = balance.BoreValues(layerId, boreId);
         }
 
         // The caller checks capacity for the entire batch before advancing.
@@ -62,6 +64,8 @@ namespace SpaceDrill.Core
         internal long NextItemId = 1;
         internal ItemTimer Pickup;
         internal ItemTimer Sale;
+        internal int SaleBatchCount;
+        internal int SaleBatchElapsed;
 
         public int LayerId { get; } = 1;
         public long Tick { get; internal set; }

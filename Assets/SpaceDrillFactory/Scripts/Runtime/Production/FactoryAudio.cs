@@ -68,6 +68,7 @@ namespace SpaceDrill.Runtime
         readonly Transform[] bores;
         readonly EquipmentView equipment;
         float crackGain;
+        long lastSaleTick = -1;
         bool paused;
 
         public FactoryAudio(Transform host, FactoryClips clips, Transform player, EquipmentView equipment,
@@ -90,7 +91,7 @@ namespace SpaceDrill.Runtime
         }
 
         float Gain(Transform origin) =>
-            Mathf.InverseLerp(15f, 2f, Vector3.Distance(player.position, origin.position));
+            origin ? Mathf.InverseLerp(15f, 2f, Vector3.Distance(player.position, origin.position)) : 0;
 
         public void Notify(GameEvent change)
         {
@@ -105,6 +106,8 @@ namespace SpaceDrill.Runtime
                 case GameEventKind.PurchaseComplete: complete.Play(); break;
                 case GameEventKind.DrillRefund: refund.Play(); break;
                 case GameEventKind.CargoSold:
+                    if (lastSaleTick == change.Tick) break;
+                    lastSaleTick = change.Tick;
                     drop.Play();
                     sale.Play();
                     break;

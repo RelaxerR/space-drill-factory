@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using SpaceDrill.Core;
 using SpaceDrill.Runtime;
@@ -11,7 +12,7 @@ namespace SpaceDrill.Tests
     public sealed class EquipmentPresentationTests
     {
         [UnityTest]
-        public IEnumerator PurchasedModelsFollowDrillingAndRelayStateWithoutMovingSockets()
+        public IEnumerator PurchasedDrillsAnimateAndKeepTheirOutputSockets()
         {
             yield return SceneManager.LoadSceneAsync("Graybox", LoadSceneMode.Single);
             yield return null;
@@ -19,9 +20,11 @@ namespace SpaceDrill.Tests
             var camp = GameObject.Find("Camp");
             var view = camp.GetComponent<EquipmentView>();
             // Drive the real view in a single frame with a narrow output to exercise a stall.
-            string csv = camp.GetComponent<GameBootstrap>().Profile.text
-                .Replace(",wallet.initial,0,", ",wallet.initial,100,")
-                .Replace(",capacity.bore,10,", ",capacity.bore,1,");
+            string csv = camp.GetComponent<GameBootstrap>().Profile.text;
+            var capacity = Balance.Parse(csv).BoreCapacity;
+            csv = csv.Replace(",wallet.initial,0,", ",wallet.initial,100,")
+                .Replace($",capacity.bore,{capacity},", ",capacity.bore,1,");
+            csv = Regex.Replace(csv, @"(,layer\.1\.tutorial\.capacity,)\d+(,)", "${1}1${2}");
             var game = GameSession.Create(Balance.Parse(csv));
             var world = game.State;
             void Buy(PurchaseKind kind, int index)
@@ -61,33 +64,13 @@ namespace SpaceDrill.Tests
             Buy(PurchaseKind.Drill, 1);
             var clone = GameObject.Find("Bore_001").transform.Find("DrillSocket/AutoDrill/Model");
             Assert.That(clone.Find("Tripod").gameObject.activeInHierarchy, Is.True);
+            for (int i = 0; i < 10000 && !world.Bores[RelayNetwork.SourceBore].Blocked; i++)
+                game.Step(default);
             Assert.That(world.Bores[RelayNetwork.SourceBore].Blocked, Is.True);
             view.Render(world, .1f);
             Assert.That(auger.rotation, Is.EqualTo(angle));
             Assert.That(lamp.sharedMaterial, Is.Not.EqualTo(working));
 
-            Buy(PurchaseKind.Robot, 0);
-            Buy(PurchaseKind.Robot, 1);
-            var slot = view.Slot(1);
-            var axis = slot.Find("Model/Axis");
-            var mount = slot.Find("RobotSocket");
-            var position = mount.position;
-            Assert.That(axis.gameObject.activeSelf, Is.False);
-            Assert.That(slot.Find("Base").GetComponent<MeshRenderer>().enabled, Is.False);
-            Assert.That(Vector3.Distance(position, slot.Find("Model/RobotSocket").position), Is.LessThan(.001f));
-            game.Step(new TickInput(-1, -1, false, slot: 0, route: RelayDirection.Forward));
-            game.Step(new TickInput(-1, -1, false, slot: 1, route: RelayDirection.Forward));
-            view.Render(world, .1f);
-            Assert.That(lamp.sharedMaterial, Is.EqualTo(working));
-            Assert.That(axis.gameObject.activeInHierarchy, Is.True);
-            var route = camp.transform.Find("Receiver/Input").position - slot.position;
-            Assert.That(Vector3.Dot(axis.forward, Vector3.ProjectOnPlane(route, Vector3.up).normalized),
-                Is.GreaterThan(.999f));
-            game.Step(new TickInput(-1, -1, false, slot: 1, route: RelayDirection.Back));
-            view.Render(world, .1f);
-            Assert.That(world.Relays.Get(1).Cycle, Is.True);
-            Assert.That(Vector3.Dot(axis.forward, -slot.forward), Is.GreaterThan(.999f));
-            Assert.That(mount.position, Is.EqualTo(position));
         }
     }
 }
