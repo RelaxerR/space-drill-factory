@@ -25,6 +25,8 @@ namespace SpaceDrill.Runtime
         FactoryInteraction factory;
         Command purchase, sell, speed, forward, reverse, disconnect, cancel;
         Command[] controls;
+        Command addRelay, routeRelay, applyRelay, closeRelay, stopRelay;
+        Image relayGround;
 
         void CreateControls()
         {
@@ -35,12 +37,26 @@ namespace SpaceDrill.Runtime
             forward = Control("Forward", 0, 268, () => factory.Route(RelayDirection.Forward));
             reverse = Control("Reverse", 274, 220, () => factory.Route(RelayDirection.Back));
             disconnect = Control("Disconnect", 500, 220, () => factory.Route(RelayDirection.Off));
-            controls = new[] { purchase, sell, speed, cancel, forward, reverse, disconnect };
+            addRelay = Control("PlaceRelay", 8, 348, () =>
+            {
+                factory.Cancel();
+                factory.Planning.BeginPlacement();
+            }, 302);
+            routeRelay = Control("PlanRoute", 364, 348, () =>
+            {
+                factory.Cancel();
+                factory.Planning.BeginRoute();
+            }, 302);
+            applyRelay = Control("ConfirmRelay", 8, 348, () => factory.Planning.Confirm());
+            closeRelay = Control("CancelRelay", 364, 348, () => factory.Planning.Cancel());
+            stopRelay = Control("StopRelay", 8, 348, () => factory.Planning.Stop(), 302);
+            controls = new[] { purchase, sell, speed, cancel, forward, reverse, disconnect,
+                addRelay, routeRelay, applyRelay, closeRelay, stopRelay };
         }
 
-        Command Control(string key, int x, int width, UnityEngine.Events.UnityAction callback)
+        Command Control(string key, int x, int width, UnityEngine.Events.UnityAction callback, int y = 201)
         {
-            var background = Graphic(bar, key, x, 201, width, 94, kit.Button);
+            var background = Graphic(bar, key, x, y, width, 94, kit.Button);
             background.raycastTarget = true;
             var button = background.gameObject.AddComponent<Button>();
             button.navigation = new Navigation { mode = Navigation.Mode.None };
@@ -57,7 +73,15 @@ namespace SpaceDrill.Runtime
         void RefreshControls(WorldState state, bool map)
         {
             foreach (var command in controls) command.Visible = false;
-            if (!map && factory.Kind != PurchaseKind.None) DescribeControls(state);
+            bool editing = !map && factory.Planning != null && factory.Planning.Editing != RelayPlanning.Mode.None;
+            if (relayGround) relayGround.gameObject.SetActive(editing);
+            if (editing)
+                DescribePlanning(factory.Planning);
+            else if (!map)
+            {
+                if (factory.Kind != PurchaseKind.None) DescribeControls(state);
+                if (factory.Planning != null) DescribeRelayActions(state, factory.Planning);
+            }
             foreach (var command in controls)
                 if (command.Button.gameObject.activeSelf != command.Visible)
                     command.Button.gameObject.SetActive(command.Visible);
@@ -117,6 +141,7 @@ namespace SpaceDrill.Runtime
                 return;
             }
 
+            if (factory.Planning != null) return;
             var relay = state.Relays.Get(index);
             bool toNext = relay.Direction == RelayDirection.Forward;
             forward.Show(index == 0 ? kit.Robot : kit.Receiver, index == 0 ? "К роботу 2" : "К приёмнику", !toNext);
@@ -130,6 +155,58 @@ namespace SpaceDrill.Runtime
                 : index == 0 ? "К роботу 2" : "К приёмнику";
             Hint(relay.Cycle ? kit.Cycle : relay.Broken ? kit.Broken : kit.Queue,
                 $"Робот {index + 1}   •   {relay.Count}/{balance.RobotCapacity}   •   {reason}");
+        }
+
+        void CreateRelayGround()
+        {
+            relayGround = new GameObject("RelayGround", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            relayGround.transform.SetParent(canvas.transform, false);
+            relayGround.transform.SetAsFirstSibling();
+            relayGround.rectTransform.anchorMin = Vector2.zero;
+            relayGround.rectTransform.anchorMax = Vector2.one;
+            relayGround.rectTransform.offsetMin = relayGround.rectTransform.offsetMax = Vector2.zero;
+            relayGround.color = Color.clear;
+            relayGround.canvasRenderer.cullTransparentMesh = false;
+            relayGround.gameObject.SetActive(false);
+            relayGround.gameObject.AddComponent<RelayGroundInput>().Select = screen =>
+            {
+                if (!movement.PlanningJoystickArea(screen)) factory.Planning.Select(screen);
+            };
+        }
+
+        void DescribePlanning(RelayPlanning planner)
+        {
+            Hint(kit.Robot, planner.Hint());
+            closeRelay.Show(kit.Close, "Отмена");
+            if (planner.Editing != RelayPlanning.Mode.Source)
+                applyRelay.Show(planner.Editing == RelayPlanning.Mode.Placement ? kit.Robot : kit.Arrow,
+                    planner.Editing == RelayPlanning.Mode.Placement ? "Поставить" : "Связать",
+                    planner.HasChoice && planner.Valid);
+            if (planner.CanStop) stopRelay.Show(kit.Broken, "Разорвать связь");
+        }
+
+        void DescribeRelayActions(WorldState state, RelayPlanning planner)
+        {
+            if (!planner.Available) return;
+            int slot = planner.OfferSlot;
+            var offer = state.Shop.Get(PurchaseKind.Robot, slot);
+            bool pending = slot < state.Relays.Count;
+            string place = pending ? "Перенести место" : $"Место робота {slot + 1}";
+            addRelay.Show(kit.Robot, $"{place}\n{FormatCoins(offer.Price - offer.Paid)} мон.",
+                slot < RelayNetwork.PlacementLimit);
+            if (state.Relays.Count > 0) routeRelay.Show(kit.Arrow, "Выбрать маршрут");
+
+            if (!factory.AtRobot || state.BackpackCount >= state.BackpackCapacity) return;
+            var relay = state.Relays.Get(factory.Slot);
+            if (factory.Current.Owned)
+            {
+                string status = !relay.Target.HasValue ? "Укажите цель" :
+                    relay.Blocked ? "Затор" : relay.RouteIssue != RelayIssue.None
+                    ? RelayPlanning.IssueText(relay.RouteIssue) : RelayPlanning.Name(relay.Target.Value);
+                pointer.gameObject.SetActive(false);
+                symbol.gameObject.SetActive(true);
+                Hint(kit.Queue, $"Робот {factory.Slot + 1} • {relay.Count}/{balance.RobotCapacity} • {status}");
+            }
         }
 
         string PaymentText(string title, Offer offer, long coins)

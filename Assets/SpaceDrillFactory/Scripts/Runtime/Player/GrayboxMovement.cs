@@ -82,7 +82,8 @@ namespace SpaceDrill.Runtime
                 {
                     Touch touch = Input.GetTouch(i);
                     int id = touch.fingerId;
-                    if (touch.phase == TouchPhase.Began) stick.Begin(id, touch.position);
+                    if (touch.phase == TouchPhase.Began && (!Planning || PlanningJoystickArea(touch.position)))
+                        stick.Begin(id, touch.position);
                     if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled)
                         stick.End(id);
                     if (stick.Pointer != id) continue;
@@ -94,7 +95,8 @@ namespace SpaceDrill.Runtime
             }
 
             if (stick.Pointer != Mouse && stick.Pointer.HasValue) stick.Reset();
-            if (Input.GetMouseButtonDown(0)) stick.Begin(Mouse, Input.mousePosition);
+            if (Input.GetMouseButtonDown(0) && (!Planning || PlanningJoystickArea(Input.mousePosition)))
+                stick.Begin(Mouse, Input.mousePosition);
             if (Input.GetMouseButton(0)) stick.Drag(Mouse, Input.mousePosition);
             else stick.End(Mouse);
         }
@@ -168,6 +170,10 @@ namespace SpaceDrill.Runtime
             float safeFraction = Mathf.Max(.5f, 1 - 2 * inset / Mathf.Max(1, Screen.width));
             overview.orthographicSize = (shoreRadius + 2.5f) / Mathf.Min(1, overview.aspect * safeFraction);
         }
+
+        public bool Planning { get; internal set; }
+        internal bool PlanningJoystickArea(Vector2 screen) =>
+            Vector2.Distance(screen, stick.Center) <= stick.Radius;
 
         public GrayboxJoystick Stick => stick;
         internal Vector2 OnMap(Vector3 point) => overview.WorldToScreenPoint(point);

@@ -19,6 +19,7 @@ namespace SpaceDrill.Runtime
         public bool ConfirmSale { get; private set; }
         public bool AtDrill => Kind == PurchaseKind.Drill;
         public bool AtRobot => Kind == PurchaseKind.Robot;
+        internal RelayPlanning Planning { get; set; }
         public Offer Current => state.Shop.Get(Kind, Slot);
         public bool Paying => Payment != PurchaseKind.None;
         public bool HandActive => AtDrill && !Current.Owned &&
@@ -45,9 +46,13 @@ namespace SpaceDrill.Runtime
             var kind = bore >= 0 ? PurchaseKind.Drill : PurchaseKind.None;
             int next = bore;
             float nearest = 1f;
-            for (int i = 0; i < 2; i++)
+            int robotCount = state.Relays.FreePlacement ? state.Relays.Count : 2;
+            for (int i = 0; i < robotCount; i++)
             {
-                float d = (equipment.Slot(i).position - player.position).sqrMagnitude;
+                Vector3 position = state.Relays.FreePlacement
+                    ? RelayPlanning.World(state.Relays.Get(i).Position)
+                    : equipment.Slot(i).position;
+                float d = (position - player.position).sqrMagnitude;
                 if (d >= nearest) continue;
                 nearest = d;
                 next = i;
@@ -96,8 +101,13 @@ namespace SpaceDrill.Runtime
 
         public TickInput Read(int pickup, bool receiver)
         {
-            var input = new TickInput(HandActive ? Slot : -1, pickup, receiver, Payment,
-                Payment == PurchaseKind.DrillSpeed ? 0 : Slot, sellId, route);
+            RelayPlacement? placement = null;
+            RelayLink? link = null;
+            Planning?.Read(out placement, out link);
+            var payment = Planning != null && Planning.Editing != RelayPlanning.Mode.None
+                ? PurchaseKind.None : Payment;
+            var input = new TickInput(HandActive ? Slot : -1, pickup, receiver, payment,
+                payment == PurchaseKind.DrillSpeed ? 0 : Slot, sellId, route, placement, link);
             sellId = 0;
             route = null;
             return input;
@@ -117,6 +127,17 @@ namespace SpaceDrill.Runtime
             }
 
             if (!drill.Owned && !hasIce) return null;
+            if (state.Relays.FreePlacement)
+            {
+                for (int i = 0; i < state.Relays.Count; i++)
+                {
+                    var offer = state.Shop.Get(PurchaseKind.Robot, i);
+                    if (offer.Owned || state.Coins < offer.Price - offer.Paid) continue;
+                    hint = $"Купите робота {i + 1}";
+                    return equipment.Slot(i);
+                }
+                return null;
+            }
             for (int i = 0; i < 2; i++)
             {
                 var robot = state.Shop.Get(PurchaseKind.Robot, i);

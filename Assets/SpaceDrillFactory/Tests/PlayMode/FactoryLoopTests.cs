@@ -12,7 +12,7 @@ namespace SpaceDrill.Tests
 {
     public sealed class FactoryLoopTests
     {
-        Transform player, sale, bar;
+        Transform player, sale, bar, receiver;
         GameBootstrap game;
         WorldState State => game.State;
         float before;
@@ -28,6 +28,7 @@ namespace SpaceDrill.Tests
             camp.SendMessage("OnApplicationFocus", true);
             player = camp.transform.Find("Scientist");
             sale = camp.transform.Find("SellPad");
+            receiver = camp.transform.Find("Receiver");
             bar = camp.transform.Find("Expedition/Instruments");
             game = camp.GetComponent<GameBootstrap>();
         }
@@ -121,18 +122,22 @@ namespace SpaceDrill.Tests
             var drill = source.Find("DrillSocket/AutoDrill");
             Assert.That(drill.gameObject.activeInHierarchy, Is.True);
 
-            for (int i = 0; i < 2; ++i)
+            Assert.That(State.Relays.Count, Is.Zero);
+            for (int i = 0; i < 2; i++)
             {
+                yield return PlaceRelay(source, i, i == 0);
                 var slot = equipment.Slot(i);
                 yield return Stand(slot, 2);
                 Click("Purchase");
-                yield return Stand(slot, 12);
+                yield return Stand(slot, 13);
                 Assert.That(slot.Find("RobotSocket/RobotPenguin/Model").gameObject.activeInHierarchy, Is.True);
-                Assert.That(State.Relays.Get(i).Direction, Is.EqualTo(RelayDirection.Off));
-                Click("Forward");
-                yield return Stand(slot, 2);
-                Assert.That(State.Relays.Get(i).Direction, Is.EqualTo(RelayDirection.Forward));
+                Assert.That(State.Relays.Get(i).Target, Is.Null);
             }
+
+            yield return ConnectRelays(source, equipment);
+            Assert.That(State.Relays.BoreTarget(99), Is.EqualTo(new RelayEndpoint(RelayEndpointKind.Robot, 0)));
+            Assert.That(State.Relays.Get(0).Target, Is.EqualTo(new RelayEndpoint(RelayEndpointKind.Robot, 1)));
+            Assert.That(State.Relays.Get(1).Target, Is.EqualTo(new RelayEndpoint(RelayEndpointKind.Receiver)));
             Assert.That(State.Coins, Is.EqualTo(4));
             yield return Stand(sale, 115);
             Assert.That(State.Coins, Is.EqualTo(44));
@@ -148,6 +153,66 @@ namespace SpaceDrill.Tests
             yield return Stand(source, 3);
             Assert.That(State.Coins, Is.EqualTo(60));
             Assert.That(drill.gameObject.activeInHierarchy, Is.False);
+        }
+
+        void SelectWorld(Vector3 position)
+        {
+            var ground = game.transform.Find("Expedition/RelayGround").GetComponent<RelayGroundInput>();
+            Assert.That(ground.isActiveAndEnabled, Is.True);
+            ground.OnPointerClick(new PointerEventData(EventSystem.current)
+            {
+                button = PointerEventData.InputButton.Left,
+                position = Camera.main.WorldToScreenPoint(position)
+            });
+        }
+
+        IEnumerator PlaceRelay(Transform source, int index, bool testOccupied = false)
+        {
+            var destination = Vector3.Lerp(source.position, receiver.position, (index + 1) / 3f);
+            long coins = State.Coins;
+            Click("PlaceRelay");
+            yield return null;
+            if (testOccupied)
+            {
+                SelectWorld(source.position);
+                yield return null;
+                Assert.That(bar.Find("ConfirmRelay").GetComponent<Button>().interactable, Is.False);
+                Assert.That(State.Relays.Count, Is.Zero);
+            }
+            SelectWorld(destination);
+            yield return null;
+            Assert.That(bar.Find("ConfirmRelay").GetComponent<Button>().interactable, Is.True);
+            Assert.That(State.Relays.Count, Is.EqualTo(index));
+            Click("ConfirmRelay");
+            yield return null;
+            Assert.That(State.Relays.Count, Is.EqualTo(index + 1));
+            var actual = State.Relays.Get(index).Position;
+            Assert.That(Vector2.Distance(new Vector2(actual.X, actual.Z), new Vector2(destination.x, destination.z)),
+                Is.LessThan(.01f));
+            Assert.That(State.Coins, Is.EqualTo(coins));
+        }
+
+        IEnumerator SetRoute(Vector3 from, Vector3 to)
+        {
+            Click("PlanRoute");
+            yield return null;
+            SelectWorld(from);
+            yield return null;
+            SelectWorld(to);
+            yield return null;
+            Assert.That(bar.Find("ConfirmRelay").GetComponent<Button>().interactable, Is.True);
+            Click("ConfirmRelay");
+            yield return null;
+        }
+
+        IEnumerator ConnectRelays(Transform source, EquipmentView equipment)
+        {
+            var first = equipment.Slot(0);
+            var second = equipment.Slot(1);
+            yield return SetRoute(second.position + Vector3.up * .6f, receiver.position + Vector3.up * .45f);
+            yield return SetRoute(first.position + Vector3.up * .6f, second.position + Vector3.up * .6f);
+            yield return WalkTo(first);
+            yield return SetRoute(source.position + Vector3.up * .3f, first.position + Vector3.up * .6f);
         }
 
         IEnumerator WalkTo(Transform target)
@@ -200,15 +265,15 @@ namespace SpaceDrill.Tests
             Assert.That(State.Shop.Get(PurchaseKind.Drill, 99).Owned, Is.True);
             for (int i = 0; i < 2; i++)
             {
+                yield return PlaceRelay(source, i);
                 yield return WalkTo(equipment.Slot(i));
                 Click("Purchase");
-                for (int j = 0; j < 12 && !State.Shop.Get(PurchaseKind.Robot, i).Owned; j++) yield return null;
-                Click("Forward");
-                yield return null;
+                for (int j = 0; j < 15 && !State.Shop.Get(PurchaseKind.Robot, i).Owned; j++) yield return null;
             }
+            yield return ConnectRelays(source, equipment);
             int left = upgrade ? 0 : 4;
             Assert.That(State.Coins, Is.EqualTo(left));
-            for (int j = 0; j < 20 && State.Coins == left; j++) yield return null;
+            for (int j = 0; j < 35 && State.Coins == left; j++) yield return null;
             Assert.That(State.Coins, Is.EqualTo(left + 5));
             float elapsed = (State.Tick - startTick) / (float)Balance.Parse(game.Profile.text).Hz;
             Debug.Log($"First automated sale, {trips} trips: {elapsed:F2} s");

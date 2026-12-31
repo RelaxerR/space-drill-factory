@@ -11,7 +11,7 @@ namespace SpaceDrill.Tests
     public sealed class EquipmentPresentationTests
     {
         [UnityTest]
-        public IEnumerator PurchasedModelsFollowDrillingAndRelayStateWithoutMovingSockets()
+        public IEnumerator PurchasedDrillsAnimateAndKeepTheirOutputSockets()
         {
             yield return SceneManager.LoadSceneAsync("Graybox", LoadSceneMode.Single);
             yield return null;
@@ -66,28 +66,6 @@ namespace SpaceDrill.Tests
             Assert.That(auger.rotation, Is.EqualTo(angle));
             Assert.That(lamp.sharedMaterial, Is.Not.EqualTo(working));
 
-            Buy(PurchaseKind.Robot, 0);
-            Buy(PurchaseKind.Robot, 1);
-            var slot = view.Slot(1);
-            var axis = slot.Find("Model/Axis");
-            var mount = slot.Find("RobotSocket");
-            var position = mount.position;
-            Assert.That(axis.gameObject.activeSelf, Is.False);
-            Assert.That(slot.Find("Base").GetComponent<MeshRenderer>().enabled, Is.False);
-            Assert.That(Vector3.Distance(position, slot.Find("Model/RobotSocket").position), Is.LessThan(.001f));
-            game.Step(new TickInput(-1, -1, false, slot: 0, route: RelayDirection.Forward));
-            game.Step(new TickInput(-1, -1, false, slot: 1, route: RelayDirection.Forward));
-            view.Render(world, .1f);
-            Assert.That(lamp.sharedMaterial, Is.EqualTo(working));
-            Assert.That(axis.gameObject.activeInHierarchy, Is.True);
-            var route = camp.transform.Find("Receiver/Input").position - slot.position;
-            Assert.That(Vector3.Dot(axis.forward, Vector3.ProjectOnPlane(route, Vector3.up).normalized),
-                Is.GreaterThan(.999f));
-            game.Step(new TickInput(-1, -1, false, slot: 1, route: RelayDirection.Back));
-            view.Render(world, .1f);
-            Assert.That(world.Relays.Get(1).Cycle, Is.True);
-            Assert.That(Vector3.Dot(axis.forward, -slot.forward), Is.GreaterThan(.999f));
-            Assert.That(mount.position, Is.EqualTo(position));
         }
     }
 }

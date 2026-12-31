@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace SpaceDrill.Runtime
 {
-    /// <summary>Displays the purchased machines and the fixed Graybox relay line.</summary>
+    /// <summary>Displays the purchased machines and their cargo in Graybox.</summary>
     public sealed class EquipmentView : MonoBehaviour
     {
         sealed class Drill
@@ -19,10 +19,17 @@ namespace SpaceDrill.Runtime
             public Transform Slot, Robot, Cargo, Plus, Deposit, Axis;
             public Quaternion Forward = Quaternion.identity;
             public MeshRenderer Rim, Left, Right;
+            public LineRenderer Route;
             public readonly List<Transform> Cubes = new();
         }
 
         readonly Station[] stations = new Station[2];
+        readonly List<Station> deployed = new();
+        readonly Dictionary<int, LineRenderer> boreLinks = new();
+        Transform relayTemplate;
+        GameObject relayArt;
+        LineRenderer rangePreview, footprintPreview, linkPreview;
+        bool freePlacement;
         Drill[] drills;
         Transform drillTemplate, coin, input, bar, sourceTag;
         GameObject ice;
@@ -30,11 +37,14 @@ namespace SpaceDrill.Runtime
         float upgradeFactor;
         int markedSource = -1;
 
-        public Transform Slot(int index) => stations[index].Slot;
+        public Transform Slot(int index) => freePlacement
+            ? index >= 0 && index < deployed.Count ? deployed[index].Slot : null
+            : stations[index].Slot;
 
         public void Initialize(Transform[] bores, GameObject iceTemplate, float drillFactor,
-            GameObject drillArt, GameObject slotArt)
+            GameObject drillArt, GameObject slotArt, bool placeRelays = false)
         {
+            freePlacement = placeRelays;
             ice = iceTemplate;
             upgradeFactor = drillFactor;
             input = transform.Find("Receiver/Input");
@@ -70,6 +80,15 @@ namespace SpaceDrill.Runtime
             var slots = new List<Transform>();
             foreach (Transform slot in transform)
                 if (slot.Find("RobotSocket/RobotPenguin")) slots.Add(slot);
+            if (freePlacement)
+            {
+                relayTemplate = slots[0];
+                relayArt = slotArt;
+                rangePreview = RouteLine("RelayRange", .045f);
+                footprintPreview = RouteLine("RelayFootprint", .11f);
+                linkPreview = RouteLine("RelayPreview", .075f);
+                return;
+            }
             if (slots.Count != stations.Length)
                 throw new InvalidOperationException("Graybox requires two RobotPenguin positions.");
             slots.Sort((a, b) => (a.position - source.position).sqrMagnitude.CompareTo(
@@ -125,10 +144,12 @@ namespace SpaceDrill.Runtime
             return station;
         }
 
-        public void Render(WorldState state, float dt)
+        public void Render(WorldState state, float dt) => Render(state, dt, null);
+
+        internal void Render(WorldState state, float dt, RelayPlanning planning)
         {
             // Tag the outer edge of the current source, clear of its output pile.
-            if (markedSource != state.Relays.SourceIndex)
+            if (!freePlacement && markedSource != state.Relays.SourceIndex)
             {
                 markedSource = state.Relays.SourceIndex;
                 var source = drills[markedSource].Socket;
@@ -165,11 +186,23 @@ namespace SpaceDrill.Runtime
                     drill.Auger.Rotate(0, turn, 0);
             }
 
+            if (freePlacement)
+            {
+                RenderFreeRelays(state, planning);
+                return;
+            }
+
             // Resolve both poses before sampling a destination socket for a flying cube.
             for (int i = 0; i < stations.Length; i++)
                 Pose(stations[i], state.Shop.Get(PurchaseKind.Robot, i), state.Relays.Get(i));
             for (int i = 0; i < stations.Length; i++)
-                ShowCargo(i, state.Relays);
+            {
+                var relay = state.Relays.Get(i);
+                var next = i == 0 || relay.ActiveDirection == RelayDirection.Back
+                    ? new RelayEndpoint(RelayEndpointKind.Robot, 1 - i)
+                    : new RelayEndpoint(RelayEndpointKind.Receiver);
+                ShowCargo(stations[i], relay, CargoDestination(next, state.Relays, stations));
+            }
         }
 
         void Pose(Station station, Offer offer, RelayState relay)
@@ -205,10 +238,8 @@ namespace SpaceDrill.Runtime
             }
         }
 
-        void ShowCargo(int index, RelayNetwork network)
+        void ShowCargo(Station station, RelayState relay, Vector3 target)
         {
-            var relay = network.Get(index);
-            var station = stations[index];
             var cubes = station.Cubes;
             while (cubes.Count < relay.Count)
             {
@@ -225,17 +256,150 @@ namespace SpaceDrill.Runtime
             // The head is still in Count until delivery. Animate that cube once,
             // leaving the rest of the stack in place during the transfer.
             if (!relay.Moving) return;
-            Vector3 target = input.position;
-            if (index == 0 || relay.ActiveDirection == RelayDirection.Back)
-            {
-                int next = 1 - index;
-                var receiver = network.Get(next);
-                int waiting = receiver.Count - (receiver.Moving ? 1 : 0);
-                target = stations[next].Cargo.position + Vector3.up * (.36f * waiting);
-            }
             float t = relay.Progress;
             cubes[0].position = Vector3.Lerp(cubes[0].position, target, t)
                 + Vector3.up * (5f * t * (1f - t));
+        }
+
+        void RenderFreeRelays(WorldState state, RelayPlanning planning)
+        {
+            if (planning == null) return;
+            while (deployed.Count < state.Relays.Count)
+            {
+                var slot = Instantiate(relayTemplate, transform, false);
+                slot.name = $"PlacedRelay_{deployed.Count + 1}";
+                slot.localRotation = Quaternion.identity;
+                var station = Prepare(slot, relayArt);
+                station.Route = RouteLine($"RobotLink_{deployed.Count + 1}", .10f);
+                deployed.Add(station);
+            }
+
+            for (int i = 0; i < deployed.Count; i++)
+            {
+                var station = deployed[i];
+                if (i >= state.Relays.Count)
+                {
+                    station.Slot.gameObject.SetActive(false);
+                    station.Route.enabled = false;
+                    continue;
+                }
+
+                var relay = state.Relays.Get(i);
+                var offer = state.Shop.Get(PurchaseKind.Robot, i);
+                var origin = RelayPlanning.World(relay.Position);
+                station.Slot.gameObject.SetActive(true);
+                station.Slot.position = origin;
+                ShowDeposit(station.Slot, ref station.Deposit, offer);
+                station.Plus.gameObject.SetActive(!offer.Owned && offer.Paid == 0);
+                station.Robot.gameObject.SetActive(offer.Owned);
+                station.Axis.gameObject.SetActive(false);
+                station.Rim.enabled = station.Left.enabled = station.Right.enabled = false;
+                var next = relay.ActiveTarget ?? relay.Target;
+                if (next.HasValue)
+                {
+                    Vector3 heading = Vector3.ProjectOnPlane(planning.World(next.Value) - origin, Vector3.up);
+                    if (heading.sqrMagnitude > .01f)
+                        station.Robot.rotation = Quaternion.LookRotation(heading);
+                }
+
+                station.Route.enabled = offer.Owned && relay.Target.HasValue;
+                if (station.Route.enabled)
+                    Arrow(station.Route, origin, planning.World(relay.Target.Value),
+                        relay.RouteIssue != RelayIssue.None ? orange : relay.Blocked ? gold : mint);
+            }
+
+            for (int i = 0; i < state.Relays.Count; i++)
+            {
+                var relay = state.Relays.Get(i);
+                var destination = relay.ActiveTarget;
+                ShowCargo(deployed[i], relay, destination.HasValue
+                    ? CargoDestination(destination.Value, state.Relays, deployed)
+                    : input.position);
+            }
+
+            foreach (var line in boreLinks.Values) line.enabled = false;
+            for (int i = 0; i < drills.Length; i++)
+            {
+                var target = state.Relays.BoreTarget(i);
+                if (!target.HasValue) continue;
+                if (!boreLinks.TryGetValue(i, out var line))
+                    boreLinks.Add(i, line = RouteLine($"BoreLink_{i + 1}", .10f));
+                line.enabled = true;
+                Vector3 source = planning.World(new RelayEndpoint(RelayEndpointKind.Bore, i));
+                var tint = state.Relays.BoreRouteIssue(state, i) == RelayIssue.None ? mint : orange;
+                Arrow(line, source, planning.World(target.Value), tint);
+            }
+
+            rangePreview.enabled = planning.Point.HasValue || planning.Source.HasValue;
+            footprintPreview.enabled = planning.Point.HasValue;
+            linkPreview.enabled = planning.Source.HasValue && planning.Target.HasValue;
+            var previewTint = planning.Valid ? aqua : orange;
+            if (planning.Point.HasValue)
+            {
+                Vector3 point = RelayPlanning.World(planning.Point.Value);
+                Circle(rangePreview, point, planning.Range, previewTint);
+                Circle(footprintPreview, point, RelayPlanning.Footprint, previewTint);
+            }
+            else if (planning.Source.HasValue)
+            {
+                Vector3 source = planning.World(planning.Source.Value);
+                Circle(rangePreview, source, planning.Range, aqua);
+                if (linkPreview.enabled)
+                    Arrow(linkPreview, source, planning.World(planning.Target.Value), previewTint);
+            }
+        }
+
+        Vector3 CargoDestination(RelayEndpoint target, RelayNetwork network, IReadOnlyList<Station> locations)
+        {
+            if (target.Kind != RelayEndpointKind.Robot || target.Index >= locations.Count)
+                return input.position;
+            var recipient = network.Get(target.Index);
+            int waiting = recipient.Count - (recipient.Moving ? 1 : 0);
+            return locations[target.Index].Cargo.position + Vector3.up * (.36f * waiting);
+        }
+
+        LineRenderer RouteLine(string key, float width)
+        {
+            var line = new GameObject(key).AddComponent<LineRenderer>();
+            line.transform.SetParent(transform, false);
+            line.widthMultiplier = width;
+            line.alignment = LineAlignment.View;
+            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            line.receiveShadows = false;
+            line.sharedMaterial = aqua;
+            line.enabled = false;
+            return line;
+        }
+
+        static void Circle(LineRenderer line, Vector3 center, float radius, Material material)
+        {
+            const int segments = 64;
+            line.positionCount = segments;
+            line.loop = true;
+            line.sharedMaterial = material;
+            center.y = .105f;
+            for (int i = 0; i < segments; i++)
+            {
+                float angle = i * (2f * Mathf.PI / segments);
+                line.SetPosition(i, center + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * radius);
+            }
+        }
+
+        static void Arrow(LineRenderer line, Vector3 from, Vector3 to, Material material)
+        {
+            from.y = to.y = .13f;
+            Vector3 forward = (to - from).normalized;
+            var side = Vector3.Cross(forward, Vector3.up);
+            var tip = Vector3.Lerp(from, to, .70f);
+            var baseOfTip = tip - forward * .43f;
+            line.positionCount = 6;
+            line.sharedMaterial = material;
+            line.SetPosition(0, Vector3.Lerp(from, to, .22f));
+            line.SetPosition(1, tip);
+            line.SetPosition(2, baseOfTip + side * .23f);
+            line.SetPosition(3, tip);
+            line.SetPosition(4, baseOfTip - side * .23f);
+            line.SetPosition(5, tip);
         }
 
         void ShowDeposit(Transform parent, ref Transform symbol, Offer offer)
