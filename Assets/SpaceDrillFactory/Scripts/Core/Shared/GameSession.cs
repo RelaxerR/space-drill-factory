@@ -100,9 +100,45 @@ namespace SpaceDrill.Core
 
         void Sell(bool atReceiver)
         {
+            if (balance.SellsInBatches)
+            {
+                if (atReceiver && State.BackpackCount > 0)
+                    SellBatch();
+                return;
+            }
+
             IceItem item = atReceiver ? State.BackpackHead : default;
             if (State.Sale.Ready(item.Id, balance.SaleTicks) && State.TrySell(item))
                 Emit(GameEventKind.CargoSold, item.BoreId, item.Id, balance.IcePrice);
+        }
+
+        void SellBatch()
+        {
+            // New pickups join the tail of the FIFO and wait for the next batch.
+            if (State.SaleBatchCount == 0)
+                State.SaleBatchCount = State.BackpackCount;
+
+            int elapsed = State.SaleBatchElapsed;
+            int duration = balance.SaleTicks;
+            int count = State.SaleBatchCount;
+            long due = FixedDuration.TotalThrough(count, elapsed + 1, duration) -
+                FixedDuration.TotalThrough(count, elapsed, duration);
+            if (due > (long.MaxValue - State.Coins) / balance.IcePrice)
+                throw new OverflowException("The scheduled sale cannot fit in the wallet.");
+
+            for (long i = 0; i < due; i++)
+            {
+                IceItem item = State.BackpackHead;
+                if (State.TrySell(item))
+                    Emit(GameEventKind.CargoSold, item.BoreId, item.Id, balance.IcePrice);
+            }
+
+            State.SaleBatchElapsed = elapsed + 1;
+            if (State.SaleBatchElapsed == duration)
+            {
+                State.SaleBatchElapsed = 0;
+                State.SaleBatchCount = 0;
+            }
         }
 
         void Mine(BoreState bore)

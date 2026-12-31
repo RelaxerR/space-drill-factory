@@ -1,0 +1,73 @@
+profile,key,value,unit,constraint,source,status
+draft04,simulation.hz,20,ticks_per_second,int>0,DAT02,draft
+draft04,layer.count,2,layers,int>1,GDD 4.1,draft
+draft04,layer.bore.pitch,5,metres,int>0,ICE01,draft
+draft04,layer.bores,100,bores_per_layer,int=100,GDD 4.1,rule
+draft04,layer.1.depth,72000,depth_units,int>0,QA draft04,draft
+draft04,layer.1.yield,48,items_per_bore,int>0,QA draft04,draft
+draft04,layer.1.tutorial.bore,0,bore_id,int>=0,QA draft04,draft
+draft04,layer.1.tutorial.depth,12000,depth_units,int>0,QA draft04,draft
+draft04,layer.1.tutorial.yield,8,items_per_bore,int>0,QA draft04,draft
+draft04,layer.1.tutorial.capacity,10,items,int>=max_step_yield,QA draft04,draft
+draft04,layer.2.depth,96000,depth_units,int>0,QA draft04,draft
+draft04,layer.2.yield,60,items_per_bore,int>0,QA draft04,draft
+draft04,mining.hand,1000,depth_units_per_second,int>0,GDD 5.1,draft
+draft04,mining.drill,1500,depth_units_per_second,int>0,GDD 5.3,draft
+draft04,capacity.bore,12,items,int>=max_step_yield,QA draft04,draft
+draft04,capacity.backpack,2,items,int>0,GDD 6.1,draft
+draft04,backpack.1.capacity,4,items,int>2,BUY09,draft
+draft04,backpack.1.cost,4,coins,int>0,BUY09,draft
+draft04,backpack.2.capacity,8,items,int>4,BUY09,draft
+draft04,backpack.2.cost,16,coins,int>0,BUY09,draft
+draft04,backpack.3.capacity,10,items,int>8,BUY09,draft
+draft04,backpack.3.cost,32,coins,int>0,BUY09,draft
+draft04,capacity.warehouse,24,items,int>0,GDD 7,draft
+draft04,manual.pickup,0.15,seconds_per_item,>0,ICE07,draft
+draft04,manual.sale.duration,0.60,seconds_per_batch,>0,QA draft04,draft
+draft04,wallet.initial,0,coins,int>=0,EC02,draft
+draft04,payment.duration,1.20,seconds_per_interval,>0,QA draft04,draft
+draft04,sale.ice,5,coins_per_item,int>0,GDD 9.2,draft
+draft04,sale.ironOre,8,coins_per_item,int>0,QA draft04,draft
+draft04,sale.copperOre,9,coins_per_item,int>0,QA draft04,draft
+draft04,sale.bioSample,9,coins_per_item,int>0,GDD 9.2,draft
+draft04,sale.iron,13,coins_per_item,int>sale.ironOre,QA draft04,draft
+draft04,sale.copper,14,coins_per_item,int>sale.copperOre,QA draft04,draft
+draft04,sale.researchResult,15,coins_per_item,int>sale.bioSample,QA draft04,draft
+draft04,drill.base,18,coins,int>0,GDD 9.2.1,draft
+draft04,drill.growth,1.2,ratio,>1,GDD 9.2.1,draft
+draft04,drill.refund,0.9,ratio,0<k<1,GDD 5.3,draft
+draft04,robot.base,8,coins,int>0,GDD 9.2.1,draft
+draft04,robot.growth,1.2,ratio,>1,GDD 9.2.1,draft
+draft04,filter.base,26,coins,int>0,QA draft04,draft
+draft04,filter.growth,1.25,ratio,>1,GDD 9.2.1,draft
+draft04,relay.range,4.5,metres,>0,QA draft04,draft
+draft04,robot.capacity,3,items,int>1,GDD 6.2,draft
+draft04,filter.capacity,3,items,int>1,GDD 6.4,draft
+draft04,robot.transfer,0.75,seconds_per_item,>0,GDD 6.6,draft
+draft04,filter.transfer,1.1,seconds_per_item,>0,QA draft04,draft
+draft04,buffer.1.add,2,items,int>0,BUY08,draft
+draft04,buffer.1.cost,12,coins,int>0,BUY08,draft
+draft04,speed.drill.1.cost,42,coins,int>0,QA draft04,draft
+draft04,speed.drill.1.factor,1.5,ratio,>1,BUY05,draft
+draft04,speed.robot.1.cost,30,coins,int>0,QA draft04,draft
+draft04,speed.robot.1.factor,1.5,ratio,>1,BUY06,draft
+draft04,speed.filter.1.cost,35,coins,int>0,QA draft04,draft
+draft04,speed.filter.1.factor,1.5,ratio,>1,BUY07,draft
+draft04,purifier.cost,44,coins,int>0,QA draft04,draft
+draft04,purifier.duration,0.9,seconds_per_item,>0,QA draft04,draft
+draft04,purifier.cycle,ironOre|copperOre|bioSample,item_sequence,deterministic_cycle,QA draft04,draft
+draft04,refiner.cost,64,coins,int>0,QA draft04,draft
+draft04,refiner.duration,1.8,seconds_per_item,>0,QA draft04,draft
+draft04,refiner.recipes,ironOre>iron|copperOre>copper,item_mapping_list,one_to_one_selected_per_instance,Author decision 2026-12-21,draft
+draft04,lab.cost,64,coins,int>0,QA draft04,draft
+draft04,lab.duration,2,seconds_per_item,>0,QA draft04,draft
+draft04,lab.recipe,bioSample>researchResult,item_mapping,one_to_one,QA draft04,draft
+draft04,station.input,2,items,int>0,FIL01,draft
+draft04,station.output,1,items,int>0,FIL01,draft
+draft04,deposit.hand,0.5,items_per_second,>0,GDD 8.2,draft
+draft04,deposit.drill,1,items_per_second,>0,GDD 8.2,draft
+draft04,deposit.capacity,6,items,int>0,GDD 8.2,draft
+draft04,flight.base,120,coins,int>0,QA draft04,draft
+draft04,flight.growth,1.35,ratio,>1,QA draft04,draft
+draft04,flight.duration,4,seconds,>0,SEA07,draft
+draft04,flight.payment.maxSeconds,3,seconds,>0,QA draft04,draft
