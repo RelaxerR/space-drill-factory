@@ -139,6 +139,38 @@ namespace SpaceDrill.Tests
             Assert.That(empty.State.Coins, Is.EqualTo(2));
         }
 
+        [TestCase(false, 22)]
+        [TestCase(true, 18)]
+        public void AChangedUnreservedQuoteRestartsItsInterval(bool sellOtherDrill, int price)
+        {
+            var game = Start(100);
+            var unreserved = Buy(PurchaseKind.Drill, 1);
+            var other = Buy(PurchaseKind.Drill, 0);
+            if (sellOtherDrill)
+                Play(game, other, 24);
+
+            game.Step(unreserved);
+            Assert.That(game.State.Shop.Get(PurchaseKind.Drill, 1).Paid, Is.Zero);
+            if (sellOtherDrill)
+            {
+                long id = game.State.Shop.Get(PurchaseKind.Drill, 0).Id;
+                game.Step(new TickInput(-1, -1, false, sellId: id));
+            }
+            else
+            {
+                Play(game, other, 2);
+            }
+            Assert.That(game.State.Shop.Get(PurchaseKind.Drill, 1).Price, Is.EqualTo(price));
+
+            game.Step(unreserved);
+            Assert.That(game.State.Shop.Get(PurchaseKind.Drill, 1).Paid, Is.Zero);
+            Play(game, unreserved, 22);
+            Assert.That(game.State.Shop.Get(PurchaseKind.Drill, 1).Paid, Is.EqualTo(price - 1));
+            Assert.That(game.State.Shop.Get(PurchaseKind.Drill, 1).Owned, Is.False);
+            game.Step(unreserved);
+            Assert.That(game.State.Shop.Get(PurchaseKind.Drill, 1).Owned, Is.True);
+        }
+
         [Test]
         public void TutorialIsUnchangedAndAnOrdinaryBoreResumesAfterItsOutputFills()
         {

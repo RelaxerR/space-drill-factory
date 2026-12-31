@@ -192,9 +192,15 @@ namespace SpaceDrill.Core
 
         long TimedPayment(ref Slot slot, long remaining, long coins)
         {
-            // Before the first debit the offer has no reserved quote. Once a debit
-            // succeeds, the interval and its quote survive leaving and returning.
-            long total = slot.PaymentTotal > 0 ? slot.PaymentTotal : remaining;
+            // Until the first debit, another transaction can change the quote.
+            // Start a fresh interval when returning to a different quote.
+            if (slot.PaymentTotal == 0 || (slot.Paid == 0 && slot.PaymentTotal != remaining))
+            {
+                slot.PaymentTotal = remaining;
+                slot.PaymentElapsed = 0;
+            }
+
+            long total = slot.PaymentTotal;
             long target = FixedDuration.TotalThrough(total, ++slot.PaymentElapsed, balance.PaymentTicks);
             long amount = Math.Min(coins, target - (total - remaining));
 
@@ -202,10 +208,6 @@ namespace SpaceDrill.Core
             {
                 slot.PaymentTotal = 0;
                 slot.PaymentElapsed = 0;
-            }
-            else if (amount > 0)
-            {
-                slot.PaymentTotal = total;
             }
             return amount;
         }
