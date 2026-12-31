@@ -7,10 +7,13 @@ namespace SpaceDrill.Runtime
     public sealed class GameBootstrap : MonoBehaviour
     {
         const float WorkRadius = 1.32f;
-        const float PickupRadius = 1.48f;
+        internal const float PickupRadius = 1.48f;
+        internal const float SalePadRadius = 1.2f;
+        internal const float ReceiverRadius = 1.65f;
         public TextAsset Profile;
         public HudAssets HudKit;
         public GameObject DrillArt, SlotArt;
+        public bool FreeRelayPlacement = true;
         public Sprite IceChips, Sparkle;
         public FactoryClips Sounds;
 
@@ -23,6 +26,7 @@ namespace SpaceDrill.Runtime
         IceBursts bursts;
         DrillMotorAudio motors;
         FactoryInteraction factory;
+        RelayPlanning relayPlanning;
         int nearbyBore = -1;
         int lastWorked = -1;
         ExpeditionHud hud;
@@ -75,14 +79,21 @@ namespace SpaceDrill.Runtime
             movement.Initialize(scientist, localCamera.GetComponent<Camera>(),
                 Root("Overview").GetComponent<Camera>(), balance.Pitch);
             view = gameObject.AddComponent<GrayboxProductionView>();
-            view.Initialize(scientist, bores, receiver, ice, balance.Depth);
+            view.Initialize(scientist, bores, receiver, ice);
             equipment = gameObject.AddComponent<EquipmentView>();
-            equipment.Initialize(bores, ice, (float)balance.DrillFactor, DrillArt, SlotArt);
+            equipment.Initialize(bores, ice, (float)balance.DrillFactor, DrillArt, SlotArt, FreeRelayPlacement);
+            if (FreeRelayPlacement)
+            {
+                relayPlanning = new RelayPlanning(State, bores, scientist, receiver, sellPad,
+                    localCamera.GetComponent<Camera>(), GrayboxLayout.ShoreRadius(balance.Pitch));
+                session.ConfigureRelayGeometry(Array.ConvertAll(bores, bore => RelayPlanning.Position(bore.position)),
+                    RelayPlanning.Position(receiver.position), balance.RelayRange, relayPlanning.FitsScene);
+            }
             effects = new FactoryAudio(camp, Sounds, scientist, equipment, bores);
             bursts = new IceBursts(camp, localCamera, bores, Child(scientist, "BackpackSocket"),
                 Child(receiver, "Input"), IceChips, Sparkle);
             motors = new DrillMotorAudio(camp, Sounds.Start, Sounds.Loop, Sounds.Stop);
-            factory = new FactoryInteraction(State, bores, equipment, scientist);
+            factory = new FactoryInteraction(State, bores, equipment, scientist) { Planning = relayPlanning };
             hud = gameObject.AddComponent<ExpeditionHud>();
             hud.Initialize(balance, movement, HudKit, sellPad, factory);
             enabled = true;
@@ -106,7 +117,11 @@ namespace SpaceDrill.Runtime
         void ResetInput(bool cancel)
         {
             ticks = 0;
-            if (cancel) factory?.Cancel();
+            if (cancel)
+            {
+                factory?.Cancel();
+                relayPlanning?.Cancel();
+            }
             if (cancel) SetAudioState(true);
         }
 
@@ -156,6 +171,10 @@ namespace SpaceDrill.Runtime
         void Present(float dt)
         {
             SelectTarget();
+            relayPlanning?.Unlock();
+            relayPlanning?.Refresh();
+            movement.PlanningRange = relayPlanning != null && relayPlanning.Editing != RelayPlanning.Mode.None
+                ? relayPlanning.Range : 0f;
             bool pickingUp = TargetIndex < 0 && State.BackpackCount < State.BackpackCapacity &&
                 Nearest(PickupRadius, true) >= 0;
             bool full = State.BackpackCount >= State.BackpackCapacity;
@@ -172,9 +191,9 @@ namespace SpaceDrill.Runtime
                 if (guide) destination = guide;
             }
             var direction = destination ? destination.position - scientist.position : Vector3.zero;
-            equipment.Render(State, dt);
+            equipment.Render(State, dt, relayPlanning);
             view.Render(State, TargetIndex, AtReceiver, dt);
-            view.Guide(scientist.position, (TargetIndex < 0 || full) && !AtReceiver && !pickingUp ? direction : Vector3.zero);
+            view.Guide(scientist.position, !movement.Planning && (TargetIndex < 0 || full) && !AtReceiver && !pickingUp ? direction : Vector3.zero);
             hud.Refresh(State, TargetIndex, AtReceiver, pickingUp, direction, dt, hint);
         }
 
@@ -200,7 +219,8 @@ namespace SpaceDrill.Runtime
 
         void SelectTarget()
         {
-            AtReceiver = DistanceSquared(sellPad) <= 1.2f * 1.2f || DistanceSquared(receiver) <= 1.65f * 1.65f;
+            AtReceiver = DistanceSquared(sellPad) <= SalePadRadius * SalePadRadius ||
+                DistanceSquared(receiver) <= ReceiverRadius * ReceiverRadius;
             if (nearbyBore < 0 || DistanceSquared(bores[nearbyBore]) > WorkRadius * WorkRadius ||
                 (State.Bores[nearbyBore].Complete && !State.Shop.Get(PurchaseKind.Drill, nearbyBore).Owned))
                 nearbyBore = Nearest(WorkRadius, false, true);

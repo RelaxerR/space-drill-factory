@@ -58,7 +58,11 @@ namespace SpaceDrill.Runtime
             control.navigation = new Navigation { mode = Navigation.Mode.None };
             control.transition = Selectable.Transition.SpriteSwap;
             control.spriteState = new SpriteState { pressedSprite = kit.Pressed };
-            control.onClick.AddListener(() => movement.IsOverview = !movement.IsOverview);
+            control.onClick.AddListener(() =>
+            {
+                factory.Planning?.Cancel();
+                movement.IsOverview = !movement.IsOverview;
+            });
 
             var panel = Graphic(bar, "Action", 40, 98, 640, 94, kit.Card).transform;
             symbol = Graphic(panel, "Symbol", 15, 11, 72, 72, kit.Drill);
@@ -70,6 +74,7 @@ namespace SpaceDrill.Runtime
             pointer.anchoredPosition = new Vector2(91, -145);
 
             CreateControls();
+            if (factory.Planning != null) CreateRelayGround();
             joystick = Graphic(canvas.transform, "Joystick", 0, 0, 1, 1, kit.Base).rectTransform;
             stickGroup = joystick.gameObject.AddComponent<CanvasGroup>();
             stickGroup.alpha = IdleStickAlpha;
@@ -150,7 +155,7 @@ namespace SpaceDrill.Runtime
             float radius = stick.Radius / scale;
             joystick.anchoredPosition = stick.Center / scale;
             joystick.sizeDelta = Vector2.one * (2 * radius);
-            stickGroup.alpha = stick.Pointer.HasValue ? 1f : IdleStickAlpha;
+            stickGroup.alpha = stick.Pointer.HasValue ? 1f : movement.Planning ? .45f : IdleStickAlpha;
             handle.sprite = stick.Pointer.HasValue ? kit.Grip : kit.Handle;
             handle.rectTransform.sizeDelta = Vector2.one * (1.1f * radius);
             handle.rectTransform.anchoredPosition = stick.Axis * (.45f * radius);
@@ -172,15 +177,15 @@ namespace SpaceDrill.Runtime
             bool clearing = state.CompletedCount == BoreRing.Count && !loaded;
             bool done = clearing && direction == Vector3.zero;
             bool full = state.BackpackCount >= state.BackpackCapacity;
-            bool guide = direction != Vector3.zero && !map && !pickingUp && (index < 0 || full) && (!selling || !loaded && soldTimer <= 0) && !done;
+            bool guide = !movement.Planning && direction != Vector3.zero && !map && !pickingUp && (index < 0 || full) && (!selling || !loaded && soldTimer <= 0) && !done;
             pointer.gameObject.SetActive(guide);
             pointer.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(direction.z, direction.x) * Mathf.Rad2Deg);
             symbol.gameObject.SetActive(!guide);
-            bool drilling = index >= 0 && !map;
+            bool drilling = index >= 0 && !map && !movement.Planning;
             action.rectTransform.anchoredPosition = new Vector2(95, drilling ? -5 : -6);
             action.rectTransform.sizeDelta = new Vector2(520, drilling ? 50 : 80);
             track.gameObject.SetActive(drilling);
-            float depth = drilling ? (float)state.Bores[index].Depth / balance.Depth : 0;
+            float depth = drilling ? (float)state.Bores[index].Depth / state.Bores[index].TargetDepth : 0;
             progress.gameObject.SetActive(depth > 0);
             progress.sizeDelta = new Vector2(TrackWidth * depth, 23);
 
@@ -192,7 +197,7 @@ namespace SpaceDrill.Runtime
             else if (drilling)
             {
                 var bore = state.Bores[index];
-                int percent = (int)(100L * bore.Depth / balance.Depth);
+                int percent = (int)(100L * bore.Depth / bore.TargetDepth);
                 Hint(kit.Drill, bore.Blocked ? "Выход заполнен. Заберите лёд"
                     : $"Скважина {index + 1}    •    Бурение {percent}%");
             }

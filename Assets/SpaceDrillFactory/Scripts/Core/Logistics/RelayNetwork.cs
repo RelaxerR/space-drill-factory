@@ -14,11 +14,19 @@ namespace SpaceDrill.Core
         public int Count => Cargo.Count;
         public RelayDirection Direction { get; internal set; }
         public RelayDirection ActiveDirection { get; private set; }
-        public bool Moving => ActiveDirection != RelayDirection.Off;
+        public bool Moving => ActiveDirection != RelayDirection.Off || Transfer.Moving;
         public bool Blocked => Count > 0 && !Moving;
         public bool Cycle { get; internal set; }
         public bool Broken { get; internal set; }
-        public float Progress => Moving ? 1f - (float)remaining / transferTicks : 0f;
+        public float Progress => Transfer.Moving ? Transfer.Progress(transferTicks)
+            : Moving ? 1f - (float)remaining / transferTicks : 0f;
+
+        public RelayPosition Position { get; internal set; }
+        public RelayEndpoint? Target { get; internal set; }
+        public RelayEndpoint? ActiveTarget => Transfer.Target;
+        public RelayIssue RouteIssue { get; internal set; }
+        internal RelayTransfer Transfer;
+        internal int IncomingReservations;
 
         internal RelayState(int transferTicks) => this.transferTicks = transferTicks;
 
@@ -41,7 +49,7 @@ namespace SpaceDrill.Core
 
     // Fixed layout: nearby bore -> 0 -> 1 -> receiver. A return link can only
     // form a cycle or a dead end, so no new transfer starts on that link.
-    public sealed class RelayNetwork
+    public sealed partial class RelayNetwork
     {
         public const int SourceBore = BoreRing.Count - 1;
         public int SourceIndex { get; private set; } = SourceBore;
@@ -57,7 +65,7 @@ namespace SpaceDrill.Core
             second = new RelayState(balance.TransferTicks);
         }
 
-        public RelayState Get(int index) => index switch
+        public RelayState Get(int index) => FreePlacement ? placedRobots[index] : index switch
         {
             0 => first,
             1 => second,
@@ -97,6 +105,12 @@ namespace SpaceDrill.Core
 
         internal void Finish(WorldState world, Action<GameEventKind, IceItem, int> emit)
         {
+            if (FreePlacement)
+            {
+                FinishPlacedTransfers(world, emit);
+                return;
+            }
+
             if (second.Finish())
             {
                 long total = checked(world.Coins + balance.IcePrice);
@@ -117,6 +131,12 @@ namespace SpaceDrill.Core
 
         internal void Start(WorldState world, Action<GameEventKind, IceItem, int> emit)
         {
+            if (FreePlacement)
+            {
+                StartPlacedTransfers(world, emit);
+                return;
+            }
+
             SelectSource(world);
             bool hasFirst = Installed(world, 0);
             bool hasSecond = Installed(world, 1);
