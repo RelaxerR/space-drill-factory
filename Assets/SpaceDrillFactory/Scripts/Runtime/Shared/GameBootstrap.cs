@@ -11,6 +11,7 @@ namespace SpaceDrill.Runtime
         public TextAsset Profile;
         public HudAssets HudKit;
         public GameObject DrillArt, SlotArt;
+        public Sprite IceChips, Sparkle;
         public FactoryClips Sounds;
 
         readonly Transform[] bores = new Transform[BoreRing.Count];
@@ -19,6 +20,7 @@ namespace SpaceDrill.Runtime
         GrayboxMovement movement;
         EquipmentView equipment;
         FactoryAudio effects;
+        IceBursts bursts;
         DrillMotorAudio motors;
         FactoryInteraction factory;
         int nearbyBore = -1;
@@ -69,13 +71,16 @@ namespace SpaceDrill.Runtime
             Root("Sun").GetComponent<Light>().intensity = .6f;
 
             movement = gameObject.AddComponent<GrayboxMovement>();
-            movement.Initialize(scientist, Root("Main Camera").GetComponent<Camera>(),
+            var localCamera = Root("Main Camera");
+            movement.Initialize(scientist, localCamera.GetComponent<Camera>(),
                 Root("Overview").GetComponent<Camera>(), balance.Pitch);
             view = gameObject.AddComponent<GrayboxProductionView>();
             view.Initialize(scientist, bores, receiver, ice, balance.Depth);
             equipment = gameObject.AddComponent<EquipmentView>();
             equipment.Initialize(bores, ice, (float)balance.DrillFactor, DrillArt, SlotArt);
-            effects = new FactoryAudio(camp, Sounds, scientist, equipment);
+            effects = new FactoryAudio(camp, Sounds, scientist, equipment, bores);
+            bursts = new IceBursts(camp, localCamera, bores, Child(scientist, "BackpackSocket"),
+                Child(receiver, "Input"), IceChips, Sparkle);
             motors = new DrillMotorAudio(camp, Sounds.Start, Sounds.Loop, Sounds.Stop);
             factory = new FactoryInteraction(State, bores, equipment, scientist);
             hud = gameObject.AddComponent<ExpeditionHud>();
@@ -117,12 +122,15 @@ namespace SpaceDrill.Runtime
             {
                 ticks = 0;
                 SetAudioState(true);
+                bursts.Hide();
                 Present(0);
                 return;
             }
 
             effects.SetPaused(false);
+            bursts.Advance(Time.deltaTime);
             ticks += (double)Time.deltaTime * balance.Hz;
+            long before = State.Tick;
             while (ticks >= 1)
             {
                 ticks--;
@@ -136,8 +144,11 @@ namespace SpaceDrill.Runtime
                 {
                     hud.Notify(change);
                     effects.Notify(change);
+                    bursts.Notify(change);
                 }
             }
+            if (State.Tick != before) bursts.Drill(State);
+            effects.Flush();
             SetAudioState(false);
             Present(Time.deltaTime);
         }
