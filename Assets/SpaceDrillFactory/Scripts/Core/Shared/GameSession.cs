@@ -7,7 +7,7 @@ namespace SpaceDrill.Core
     {
         readonly Balance balance;
         List<GameEvent> events;
-        readonly Action<GameEventKind, IceItem, int> onRelayEvent;
+        readonly Action<GameEventKind, IceItem, int, long> onRelayEvent;
 
         public WorldState State { get; }
 
@@ -15,8 +15,7 @@ namespace SpaceDrill.Core
         {
             this.balance = balance;
             State = new WorldState(balance);
-            onRelayEvent = (kind, item, relay) => Emit(kind, item.BoreId, item.Id,
-                kind == GameEventKind.RelaySold ? balance.IcePrice : 0, relay);
+            onRelayEvent = (kind, item, relay, coins) => Emit(kind, item.BoreId, item.Id, coins, relay);
         }
 
         public static GameSession Create(Balance balance)
@@ -89,12 +88,10 @@ namespace SpaceDrill.Core
 
         void PickUp(int index)
         {
-            BoreState bore = index < 0 ? null : State.Bores[index];
-            IceItem item = bore != null && !State.Relays.BoreTransferActive(index) &&
-                bore.OutputCount > 0 && State.BackpackCount < State.BackpackCapacity
-                ? bore.Output.Peek() : default;
+            var item = index >= 0 && !State.Relays.BoreTransferActive(index) &&
+                State.BackpackCount < State.BackpackCapacity ? State.Bores[index].Output.Head : null;
 
-            if (State.Pickup.Ready(item.Id, balance.PickupTicks) && State.TryMove(item, bore))
+            if (State.Pickup.Ready(item?.Id ?? 0, balance.PickupTicks) && State.TryPickUp(index, item))
                 Emit(GameEventKind.IcePickedUp, item.BoreId, item.Id);
         }
 
@@ -107,9 +104,9 @@ namespace SpaceDrill.Core
                 return;
             }
 
-            IceItem item = atReceiver ? State.BackpackHead : default;
-            if (State.Sale.Ready(item.Id, balance.SaleTicks) && State.TrySell(item))
-                Emit(GameEventKind.CargoSold, item.BoreId, item.Id, balance.IcePrice);
+            var item = atReceiver ? State.Backpack.Head : null;
+            if (State.Sale.Ready(item?.Id ?? 0, balance.SaleTicks))
+                SellBackpackHead(item);
         }
 
         void SellBatch()
@@ -123,15 +120,11 @@ namespace SpaceDrill.Core
             int count = State.SaleBatchCount;
             long due = FixedDuration.TotalThrough(count, elapsed + 1, duration) -
                 FixedDuration.TotalThrough(count, elapsed, duration);
-            if (due > (long.MaxValue - State.Coins) / balance.IcePrice)
-                throw new OverflowException("The scheduled sale cannot fit in the wallet.");
+            if (due > State.BackpackCount || due > (long.MaxValue - State.Coins) / balance.IcePrice)
+                return;
 
             for (long i = 0; i < due; i++)
-            {
-                IceItem item = State.BackpackHead;
-                if (State.TrySell(item))
-                    Emit(GameEventKind.CargoSold, item.BoreId, item.Id, balance.IcePrice);
-            }
+                SellBackpackHead(State.Backpack.Head);
 
             State.SaleBatchElapsed = elapsed + 1;
             if (State.SaleBatchElapsed == duration)
@@ -139,6 +132,12 @@ namespace SpaceDrill.Core
                 State.SaleBatchElapsed = 0;
                 State.SaleBatchCount = 0;
             }
+        }
+
+        void SellBackpackHead(IceItem item)
+        {
+            if (State.TrySell(item, State.Backpack, out long coins))
+                Emit(GameEventKind.CargoSold, item.BoreId, item.Id, coins);
         }
 
         void Mine(BoreState bore)
@@ -150,8 +149,7 @@ namespace SpaceDrill.Core
             bore.Advance();
             for (int i = previous; i < bore.Issued; i++)
             {
-                var item = new IceItem(State.NextItemId++, bore.BoreId);
-                bore.Output.Enqueue(item);
+                var item = bore.Output.Issue(State.NextItemId++, bore.BoreId);
                 Emit(GameEventKind.IceIssued, bore.BoreId, item.Id);
             }
 

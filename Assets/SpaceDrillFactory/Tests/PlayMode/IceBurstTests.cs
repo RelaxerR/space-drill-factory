@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
+using SpaceDrill.Core;
 using SpaceDrill.Runtime;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -49,8 +50,11 @@ namespace SpaceDrill.Tests
                 yield return null;
                 Assert.That(sprites.Any(s => s.enabled), Is.False);
                 movement.IsOverview = false;
+                Assert.That(game.State.BackpackCount, Is.EqualTo(1));
+                long beforeSale = game.State.Coins;
+                int price = Balance.Parse(game.Profile.text).IcePrice;
                 player.position = camp.transform.Find("SellPad").position;
-                for (int i = 0; i < 16 && game.State.Coins == 0; i++) yield return null;
+                for (int i = 0; i < 16 && game.State.Coins == beforeSale; i++) yield return null;
                 var sale = sprites.Single(s => s.enabled);
                 Assert.That(sale.sprite, Is.SameAs(game.Sparkle));
                 Assert.That(Vector3.Distance(sale.transform.position, camp.transform.Find("Receiver/Input").position),
@@ -58,6 +62,8 @@ namespace SpaceDrill.Tests
                 for (int i = 0; i < 9; i++) yield return null;
                 Assert.That(sprites.Any(s => s.enabled), Is.False);
                 Assert.That(pool.childCount, Is.EqualTo(sprites.Length));
+                Assert.That(game.State.BackpackCount, Is.Zero);
+                Assert.That(game.State.Coins, Is.EqualTo(beforeSale + price));
             }
             finally
             {

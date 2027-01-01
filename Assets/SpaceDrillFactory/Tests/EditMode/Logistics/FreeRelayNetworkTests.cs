@@ -51,14 +51,27 @@ namespace SpaceDrill.Tests
                     if (change.Kind == GameEventKind.CargoSold || change.Kind == GameEventKind.RelaySold) sold++;
                 }
 
-                int held = World.BackpackCount + World.Bores.Sum(bore => bore.OutputCount);
-                for (int index = 0; index < Relays.Count; ++index)
+                var containers = World.Bores.Select(bore => bore.Output).Append(World.Backpack)
+                    .Concat(Enumerable.Range(0, Relays.Count).Select(index => Relays.Get(index).Cargo));
+                var ownedIds = new List<long>();
+                foreach (var container in containers.Where(container => container.Count > 0))
                 {
-                    var relay = Relays.Get(index);
-                    Assert.That(relay.Count, Is.LessThanOrEqualTo(balance.RobotCapacity));
-                    held += relay.Count;
+                    foreach (var item in container.Items)
+                    {
+                        Assert.That(item.Owner, Is.SameAs(container));
+                        ownedIds.Add(item.Id);
+                    }
                 }
-                Assert.That(issued, Is.EqualTo(held + sold), $"Ownership mismatch at tick {World.Tick}");
+
+                for (int index = 0; index < Relays.Count; ++index)
+                    Assert.That(Relays.Get(index).Count, Is.LessThanOrEqualTo(balance.RobotCapacity));
+
+                var issuedIds = events.Where(change => change.Kind == GameEventKind.IceIssued)
+                    .Select(change => change.ItemId);
+                var soldIds = events.Where(change => change.Kind == GameEventKind.CargoSold ||
+                    change.Kind == GameEventKind.RelaySold).Select(change => change.ItemId);
+                Assert.That(issuedIds, Is.Unique);
+                Assert.That(ownedIds.Concat(soldIds), Is.EquivalentTo(issuedIds), $"Ownership mismatch at tick {World.Tick}");
             }
         }
 
@@ -161,6 +174,81 @@ namespace SpaceDrill.Tests
             Assert.That(receives.First(change => change.RelayIndex == 2).ItemId, Is.EqualTo(2));
             var soldIds = events.Where(change => change.Kind == GameEventKind.RelaySold).Select(change => change.ItemId);
             Assert.That(soldIds, Is.EquivalentTo(Enumerable.Range(1, issued).Select(id => (long)id)));
+        }
+
+        [Test]
+        public void ReservedHeadReachesBothRobotsAndOnlyTheNextItemCanBePickedUp()
+        {
+            Create(receiverX: 9);
+            Buy(0, 3, 0);
+            Buy(1, 6, 0);
+            Route(Robot(1), Receiver);
+            Route(Robot(0), Robot(1));
+            long before = World.Coins;
+            Run(60, new TickInput(0, -1, false));
+            Assert.That(issued, Is.EqualTo(2));
+
+            var output = World.Bores[0].Output;
+            var first = output.Head;
+            Route(Bore(0), Robot(0));
+            Route(Bore(0), null);
+            var pickup = new TickInput(-1, 0, false);
+            Run(balance.TransferTicks - 2, pickup);
+            Assert.That(output.Head, Is.SameAs(first));
+            Assert.That(first.Owner, Is.SameAs(output));
+            Assert.That(World.BackpackCount, Is.Zero);
+
+            Run(1, pickup);
+            Assert.That(first.Owner, Is.SameAs(Relays.Get(0).Cargo));
+            Assert.That(output.Count, Is.EqualTo(1));
+            Run(balance.PickupTicks - 1, pickup);
+            Assert.That(World.BackpackCount, Is.EqualTo(1));
+            Run(2 * balance.TransferTicks, new TickInput(-1, 0, true));
+            Run(balance.SaleTicks, new TickInput(-1, -1, true));
+
+            var receives = events.Where(change => change.Kind == GameEventKind.CargoReceive).ToArray();
+            Assert.That(receives.Select(change => change.RelayIndex), Is.EqualTo(new[] { 0, 1 }));
+            Assert.That(receives.Select(change => change.ItemId), Is.EqualTo(new[] { first.Id, first.Id }));
+            var relaySale = events.Single(change => change.Kind == GameEventKind.RelaySold);
+            var manualSale = events.Single(change => change.Kind == GameEventKind.CargoSold);
+            Assert.That(relaySale.ItemId, Is.EqualTo(first.Id));
+            Assert.That(manualSale.ItemId, Is.EqualTo(events.Single(change => change.Kind == GameEventKind.IcePickedUp).ItemId));
+            Assert.That(manualSale.ItemId, Is.Not.EqualTo(first.Id));
+            Assert.That(relaySale.Coins, Is.EqualTo(balance.IcePrice));
+            Assert.That(manualSale.Coins, Is.EqualTo(balance.IcePrice));
+            Assert.That(first.Owner, Is.Null);
+            Assert.That(World.Coins, Is.EqualTo(before + 2 * balance.IcePrice));
+        }
+
+        [Test]
+        public void AnExpiredReservationDoesNotDeliverOrRemoveTheHead()
+        {
+            Create(receiverX: 6, capacity: 1);
+            Buy(0, 3, 0);
+            Route(Robot(0), Receiver);
+            Run(60, new TickInput(0, -1, false));
+
+            var output = World.Bores[0].Output;
+            var item = output.Head;
+            var destination = Relays.Get(0).Cargo;
+            Route(Bore(0), Robot(0));
+            Assert.That(destination.ReleaseReservation(item), Is.True);
+            Route(Bore(0), null);
+            Run(balance.TransferTicks - 1);
+
+            Assert.That(destination.Count, Is.Zero);
+            Assert.That(output.Head, Is.SameAs(item));
+            Assert.That(item.Owner, Is.SameAs(output));
+            Assert.That(events.Any(change => change.Kind == GameEventKind.CargoReceive), Is.False);
+            Assert.That(sold, Is.Zero);
+
+            Route(Bore(0), Robot(0));
+            Route(Bore(0), null);
+            Run(2 * balance.TransferTicks);
+            Assert.That(events.Single(change => change.Kind == GameEventKind.CargoReceive).ItemId, Is.EqualTo(item.Id));
+            Assert.That(events.Single(change => change.Kind == GameEventKind.RelaySold).ItemId, Is.EqualTo(item.Id));
+            Assert.That(item.Owner, Is.Null);
+            Assert.That(output.Count, Is.EqualTo(1));
         }
 
         [Test]
