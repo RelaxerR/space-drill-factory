@@ -223,7 +223,7 @@ namespace SpaceDrill.Tests
         [Test]
         public void AnExpiredReservationDoesNotDeliverOrRemoveTheHead()
         {
-            Create(receiverX: 6, capacity: 1);
+            Create(receiverX: 6, capacity: 2);
             Buy(0, 3, 0);
             Route(Robot(0), Receiver);
             Run(60, new TickInput(0, -1, false));
