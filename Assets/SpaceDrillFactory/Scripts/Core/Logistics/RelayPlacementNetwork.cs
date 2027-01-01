@@ -17,6 +17,7 @@ namespace SpaceDrill.Core
         {
             public RelayEndpoint? Target;
             public RelayTransfer Transfer;
+            public IceItem InFlightItem;
         }
 
         readonly List<RelayState> placedRobots = new();
@@ -180,7 +181,7 @@ namespace SpaceDrill.Core
             return RelayIssue.Cycle;
         }
 
-        void StartPlacedTransfers(WorldState world, Action<GameEventKind, IceItem, int> emit)
+        void StartPlacedTransfers(WorldState world, Action<GameEventKind, IceItem, int, long> emit)
         {
             for (int i = 0; i < placedRobots.Count; ++i)
             {
@@ -189,76 +190,80 @@ namespace SpaceDrill.Core
                 relay.RouteIssue = Installed(world, i) ? PathIssue(world, source) : RelayIssue.Unplaced;
                 relay.Broken = relay.RouteIssue != RelayIssue.None;
                 relay.Cycle = relay.RouteIssue == RelayIssue.Cycle;
-                if (relay.RouteIssue != RelayIssue.None || relay.Moving || relay.Count == 0 ||
-                    !Reserve(relay.Target.Value))
+                var item = relay.Cargo.Head;
+                if (relay.RouteIssue != RelayIssue.None || relay.Moving || item == null ||
+                    !Reserve(relay.Target.Value, item))
                     continue;
 
+                relay.InFlightItem = item;
                 relay.Transfer.Start(relay.Target.Value, balance.TransferTicks);
-                emit(GameEventKind.CargoRelease, relay.Cargo.Peek(), i);
+                emit(GameEventKind.CargoRelease, item, i, 0);
             }
 
             for (int i = 0; i < boreRoutes.Length; ++i)
             {
                 ref var bore = ref boreRoutes[i];
-                if (!bore.Target.HasValue || bore.Transfer.Moving || world.Bores[i].OutputCount == 0 ||
+                var item = world.Bores[i].Output.Head;
+                if (!bore.Target.HasValue || bore.Transfer.Moving || item == null ||
                     PathIssue(world, new RelayEndpoint(RelayEndpointKind.Bore, i)) != RelayIssue.None ||
-                    !Reserve(bore.Target.Value))
+                    !Reserve(bore.Target.Value, item))
                     continue;
 
+                bore.InFlightItem = item;
                 bore.Transfer.Start(bore.Target.Value, balance.TransferTicks);
             }
         }
 
-        bool Reserve(RelayEndpoint target)
-        {
-            if (target.Kind == RelayEndpointKind.Robot)
-            {
-                var relay = placedRobots[target.Index];
-                if (relay.Count + relay.IncomingReservations >= balance.RobotCapacity) return false;
-                relay.IncomingReservations++;
-            }
-            return true;
-        }
+        bool Reserve(RelayEndpoint target, IceItem item) => target.Kind != RelayEndpointKind.Robot ||
+            placedRobots[target.Index].Cargo.TryReserve(item, balance.RobotCapacity);
 
-        void FinishPlacedTransfers(WorldState world, Action<GameEventKind, IceItem, int> emit)
+        void FinishPlacedTransfers(WorldState world, Action<GameEventKind, IceItem, int, long> emit)
         {
             for (int i = 0; i < placedRobots.Count; ++i)
             {
                 var relay = placedRobots[i];
                 var target = relay.Transfer.Advance();
-                if (target.HasValue)
-                    Deliver(world, new RelayEndpoint(RelayEndpointKind.Robot, i), target.Value, relay.Cargo, emit);
+                if (!target.HasValue) continue;
+
+                var item = relay.InFlightItem;
+                relay.InFlightItem = null;
+                Deliver(world, new RelayEndpoint(RelayEndpointKind.Robot, i), target.Value, relay.Cargo, item, emit);
             }
 
             for (int i = 0; i < boreRoutes.Length; ++i)
             {
-                var target = boreRoutes[i].Transfer.Advance();
-                if (target.HasValue)
-                    Deliver(world, new RelayEndpoint(RelayEndpointKind.Bore, i), target.Value, world.Bores[i].Output, emit);
+                ref var bore = ref boreRoutes[i];
+                var target = bore.Transfer.Advance();
+                if (!target.HasValue) continue;
+
+                var item = bore.InFlightItem;
+                bore.InFlightItem = null;
+                Deliver(world, new RelayEndpoint(RelayEndpointKind.Bore, i), target.Value, world.Bores[i].Output, item, emit);
             }
         }
 
-        void Deliver(WorldState world, RelayEndpoint source, RelayEndpoint target, Queue<IceItem> cargo,
-            Action<GameEventKind, IceItem, int> emit)
+        void Deliver(WorldState world, RelayEndpoint source, RelayEndpoint target, IceItem.Container cargo,
+            IceItem item, Action<GameEventKind, IceItem, int, long> emit)
         {
-            var receiver = target.Kind == RelayEndpointKind.Robot ? placedRobots[target.Index] : null;
-            if (receiver != null) receiver.IncomingReservations--;
+            IceItem.Container destination = null;
+            if (target.Kind == RelayEndpointKind.Robot)
+            {
+                if (target.Index < 0 || target.Index >= placedRobots.Count) return;
+                destination = placedRobots[target.Index].Cargo;
+                if (!destination.ReleaseReservation(item)) return;
+            }
 
             // Complete against the address reserved at dispatch, even after editing the arrow.
-            if (LinkIssue(world, source, target) != RelayIssue.None) return;
-            if (receiver == null)
+            if (!HasEndpoint(world, source) || LinkIssue(world, source, target) != RelayIssue.None)
+                return;
+
+            if (destination != null)
             {
-                long total = checked(world.Coins + balance.IcePrice);
-                var item = cargo.Dequeue();
-                world.Coins = total;
-                emit(GameEventKind.RelaySold, item, -1);
+                if (cargo.TryMove(item, destination, balance.RobotCapacity))
+                    emit(GameEventKind.CargoReceive, item, target.Index, 0);
             }
-            else
-            {
-                var item = cargo.Dequeue();
-                receiver.Cargo.Enqueue(item);
-                emit(GameEventKind.CargoReceive, item, target.Index);
-            }
+            else if (world.TrySell(item, cargo, out long coins))
+                emit(GameEventKind.RelaySold, item, -1, coins);
         }
     }
 }

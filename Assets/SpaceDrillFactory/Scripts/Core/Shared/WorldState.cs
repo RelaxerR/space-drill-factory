@@ -1,17 +1,78 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+
+[assembly: InternalsVisibleTo("SpaceDrill.Tests.EditMode")]
 
 namespace SpaceDrill.Core
 {
-    internal readonly struct IceItem
+    internal sealed class IceItem
     {
-        public readonly long Id;
-        public readonly int BoreId;
+        public long Id { get; }
+        public int BoreId { get; }
+        public Container Owner { get; private set; }
 
-        public IceItem(long id, int boreId)
+        IceItem(long id, int boreId, Container owner)
         {
             Id = id;
             BoreId = boreId;
+            Owner = owner;
+        }
+
+        internal sealed class Container
+        {
+            readonly Queue<IceItem> items = new();
+            HashSet<IceItem> reserved;
+
+            public int Count => items.Count;
+            public IceItem Head => items.Count == 0 ? null : items.Peek();
+            public IEnumerable<IceItem> Items
+            {
+                get
+                {
+                    foreach (var item in items) yield return item;
+                }
+            }
+
+            public IceItem Issue(long id, int boreId)
+            {
+                var item = new IceItem(id, boreId, this);
+                items.Enqueue(item);
+                return item;
+            }
+
+            bool HasSpace(int capacity) => Count + (reserved?.Count ?? 0) < capacity;
+
+            public bool TryReserve(IceItem item, int capacity)
+            {
+                if (item == null || !HasSpace(capacity)) return false;
+                reserved ??= new HashSet<IceItem>();
+                return reserved.Add(item);
+            }
+
+            public bool ReleaseReservation(IceItem item) => reserved?.Remove(item) == true;
+
+            bool OwnsHead(IceItem item) => item != null && item.Owner == this && Head == item;
+
+            public bool TryMove(IceItem item, Container destination, int capacity)
+            {
+                if (!OwnsHead(item) || destination == this || !destination.HasSpace(capacity))
+                    return false;
+
+                // Allocate destination space before removing the item from this queue.
+                destination.items.Enqueue(item);
+                items.Dequeue();
+                item.Owner = destination;
+                return true;
+            }
+
+            public bool TryRemove(IceItem item)
+            {
+                if (!OwnsHead(item)) return false;
+                items.Dequeue();
+                item.Owner = null;
+                return true;
+            }
         }
     }
 
@@ -21,7 +82,7 @@ namespace SpaceDrill.Core
         decimal remainder;
         internal decimal Rate { get; set; }
 
-        internal readonly Queue<IceItem> Output = new();
+        internal readonly IceItem.Container Output = new();
 
         public int LayerId { get; }
         public int BoreId { get; }
@@ -59,7 +120,7 @@ namespace SpaceDrill.Core
     public sealed class WorldState
     {
         readonly Balance balance;
-        readonly Queue<IceItem> backpack = new();
+        internal readonly IceItem.Container Backpack = new();
 
         internal long NextItemId = 1;
         internal ItemTimer Pickup;
@@ -76,7 +137,7 @@ namespace SpaceDrill.Core
         public RelayNetwork Relays { get; }
         public int BackpackCapacity => Shop.BackpackLevel == 0 ? balance.BackpackCapacity
             : balance.BackpackSizes[Shop.BackpackLevel - 1];
-        public int BackpackCount => backpack.Count;
+        public int BackpackCount => Backpack.Count;
 
         internal WorldState(Balance balance)
         {
@@ -90,26 +151,18 @@ namespace SpaceDrill.Core
             Bores = Array.AsReadOnly(bores);
         }
 
-        internal IceItem BackpackHead => BackpackCount == 0 ? default : backpack.Peek();
+        internal bool TryPickUp(int boreIndex, IceItem item) =>
+            !Relays.BoreTransferActive(boreIndex) &&
+            Bores[boreIndex].Output.TryMove(item, Backpack, BackpackCapacity);
 
-        internal bool TryMove(IceItem item, BoreState from)
+        internal bool TrySell(IceItem item, IceItem.Container source, out long coins)
         {
-            if (BackpackCount >= BackpackCapacity || from.OutputCount == 0 ||
-                from.Output.Peek().Id != item.Id)
+            coins = 0;
+            if (Coins > long.MaxValue - balance.IcePrice || !source.TryRemove(item))
                 return false;
 
-            backpack.Enqueue(from.Output.Dequeue());
-            return true;
-        }
-
-        internal bool TrySell(IceItem item)
-        {
-            if (BackpackCount == 0 || BackpackHead.Id != item.Id)
-                return false;
-
-            long total = checked(Coins + balance.IcePrice);
-            backpack.Dequeue();
-            Coins = total;
+            coins = balance.IcePrice;
+            Coins += coins;
             return true;
         }
     }

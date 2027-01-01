@@ -23,7 +23,7 @@ namespace SpaceDrill.Core
         public GameEventKind Kind { get; }
         public int BoreId { get; }
         public long ItemId { get; }
-        // Magnitude of this transaction, including just the last debit on completion.
+        // Actual transaction amount, including only the last debit on purchase completion.
         public long Coins { get; }
         readonly int relay;
         public int RelayIndex => relay - 1;

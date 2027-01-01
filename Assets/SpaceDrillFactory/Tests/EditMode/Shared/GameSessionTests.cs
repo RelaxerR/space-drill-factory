@@ -156,6 +156,50 @@ namespace SpaceDrill.Tests
         }
 
         [Test]
+        public void PickupAndSaleRejectStaleItemsAndKeepCargoWhenCapacityIsExceeded()
+        {
+            var game = GameSession.Create(new Balance(1, 1, 2, 1, 2, 1, 1, 1, 0, 5));
+            var state = game.State;
+            var output = state.Bores[0].Output;
+            game.Step(Mine(0));
+            var first = output.Head;
+            Assert.That(first.Owner, Is.SameAs(output));
+
+            var pickup = game.Step(PickUp(0)).Events[0];
+            Assert.That(pickup.Kind, Is.EqualTo(GameEventKind.IcePickedUp));
+            Assert.That(pickup.ItemId, Is.EqualTo(first.Id));
+            Assert.That(first.Owner, Is.SameAs(state.Backpack));
+            var second = output.Head;
+
+            Assert.That(state.TryPickUp(0, first), Is.False);
+            Assert.That(state.TrySell(first, output, out _), Is.False);
+            Assert.That(game.Step(PickUp(0)).Events, Is.Empty);
+            Assert.That(second.Owner, Is.SameAs(output));
+            Assert.That(output.Head, Is.SameAs(second));
+            Assert.That(state.Backpack.Head, Is.SameAs(first));
+
+            state.Coins = long.MaxValue - 4;
+            Assert.That(game.Step(Sell).Events, Is.Empty);
+            Assert.That(state.Coins, Is.EqualTo(long.MaxValue - 4));
+            Assert.That(state.Backpack.Head, Is.SameAs(first));
+            Assert.That(first.Owner, Is.SameAs(state.Backpack));
+
+            state.Coins = 0;
+            var sale = game.Step(Sell).Events[0];
+            Assert.That(sale.Kind, Is.EqualTo(GameEventKind.CargoSold));
+            Assert.That(sale.ItemId, Is.EqualTo(first.Id));
+            Assert.That(sale.Coins, Is.EqualTo(5));
+            Assert.That(first.Owner, Is.Null);
+            Assert.That(game.Step(PickUp(0)).Events[0].ItemId, Is.EqualTo(second.Id));
+            Assert.That(state.TrySell(first, state.Backpack, out _), Is.False);
+            Assert.That(state.Coins, Is.EqualTo(5));
+            Assert.That(state.Backpack.Head, Is.SameAs(second));
+            Assert.That(game.Step(Sell).Events[0].ItemId, Is.EqualTo(second.Id));
+            Assert.That(game.Step(Sell).Events, Is.Empty);
+            Assert.That(state.Coins, Is.EqualTo(10));
+        }
+
+        [Test]
         public void AllHundredCompletionsAreUniqueAndLargeProductsUseWideArithmetic()
         {
             var game = GameSession.Create(new Balance(1, int.MaxValue, 3, int.MaxValue, 3, 1, 1, 1, 1, int.MaxValue));

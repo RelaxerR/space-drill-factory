@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 namespace SpaceDrill.Core
 {
@@ -7,7 +6,7 @@ namespace SpaceDrill.Core
 
     public sealed class RelayState
     {
-        internal readonly Queue<IceItem> Cargo = new();
+        internal readonly IceItem.Container Cargo = new();
         readonly int transferTicks;
         int remaining;
 
@@ -26,7 +25,7 @@ namespace SpaceDrill.Core
         public RelayEndpoint? ActiveTarget => Transfer.Target;
         public RelayIssue RouteIssue { get; internal set; }
         internal RelayTransfer Transfer;
-        internal int IncomingReservations;
+        internal IceItem InFlightItem;
 
         internal RelayState(int transferTicks) => this.transferTicks = transferTicks;
 
@@ -36,13 +35,17 @@ namespace SpaceDrill.Core
             if (Moving || Count == 0) return false;
             ActiveDirection = Direction;
             remaining = transferTicks;
+            InFlightItem = Cargo.Head;
             return true;
         }
 
-        internal bool Finish()
+        internal bool Finish(out IceItem item)
         {
-            if (!Moving || --remaining > 0) return false;
+            item = null;
+            if (ActiveDirection == RelayDirection.Off || --remaining > 0) return false;
             ActiveDirection = RelayDirection.Off;
+            item = InFlightItem;
+            InFlightItem = null;
             return true;
         }
     }
@@ -103,7 +106,7 @@ namespace SpaceDrill.Core
                 Get(slot).Direction = direction;
         }
 
-        internal void Finish(WorldState world, Action<GameEventKind, IceItem, int> emit)
+        internal void Finish(WorldState world, Action<GameEventKind, IceItem, int, long> emit)
         {
             if (FreePlacement)
             {
@@ -111,25 +114,15 @@ namespace SpaceDrill.Core
                 return;
             }
 
-            if (second.Finish())
-            {
-                long total = checked(world.Coins + balance.IcePrice);
-                var item = second.Cargo.Dequeue();
-                world.Coins = total;
-                emit(GameEventKind.RelaySold, item, -1);
-            }
+            if (second.Finish(out var sold) && world.TrySell(sold, second.Cargo, out long coins))
+                emit(GameEventKind.RelaySold, sold, -1, coins);
 
-            // The first relay is the only writer to the second queue. Its active
-            // transfer reserves the free place until delivery, even if rerouted.
-            if (first.Finish() && Installed(world, 1))
-            {
-                var item = first.Cargo.Dequeue();
-                second.Cargo.Enqueue(item);
-                emit(GameEventKind.CargoReceive, item, 1);
-            }
+            if (first.Finish(out var item) && second.Cargo.ReleaseReservation(item) &&
+                Installed(world, 1) && first.Cargo.TryMove(item, second.Cargo, balance.RobotCapacity))
+                emit(GameEventKind.CargoReceive, item, 1, 0);
         }
 
-        internal void Start(WorldState world, Action<GameEventKind, IceItem, int> emit)
+        internal void Start(WorldState world, Action<GameEventKind, IceItem, int, long> emit)
         {
             if (FreePlacement)
             {
@@ -149,21 +142,23 @@ namespace SpaceDrill.Core
 
             // Release follows the start of the flight. Ownership stays in the FIFO until delivery.
             if (toReceiver && second.Start())
-                emit(GameEventKind.CargoRelease, second.Cargo.Peek(), 1);
+                emit(GameEventKind.CargoRelease, second.InFlightItem, 1, 0);
             if (!toSecond || cycle) return;
 
             var source = world.Bores[SourceIndex];
-            if (first.Count < balance.RobotCapacity && source.OutputCount > 0)
+            var item = source.Output.Head;
+            if (source.Output.TryMove(item, first.Cargo, balance.RobotCapacity))
             {
-                var item = source.Output.Dequeue();
-                first.Cargo.Enqueue(item);
-                emit(GameEventKind.CargoReceive, item, 0);
+                emit(GameEventKind.CargoReceive, item, 0, 0);
                 if (source.Complete && source.OutputCount == 0) SelectSource(world);
             }
 
             // An installed but unconfigured receiver can still buffer cargo.
-            if (hasSecond && second.Count < balance.RobotCapacity && first.Start())
-                emit(GameEventKind.CargoRelease, first.Cargo.Peek(), 0);
+            if (hasSecond && !first.Moving && second.Cargo.TryReserve(first.Cargo.Head, balance.RobotCapacity))
+            {
+                first.Start();
+                emit(GameEventKind.CargoRelease, first.InFlightItem, 0, 0);
+            }
         }
     }
 }
