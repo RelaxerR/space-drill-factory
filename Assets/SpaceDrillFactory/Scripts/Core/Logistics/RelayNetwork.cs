@@ -6,7 +6,7 @@ namespace SpaceDrill.Core
 
     public sealed class RelayState
     {
-        internal readonly IceItem.Container Cargo = new();
+        internal readonly Item.Container Cargo = new();
         readonly int transferTicks;
         int remaining;
 
@@ -25,7 +25,7 @@ namespace SpaceDrill.Core
         public RelayEndpoint? ActiveTarget => Transfer.Target;
         public RelayIssue RouteIssue { get; internal set; }
         internal RelayTransfer Transfer;
-        internal IceItem InFlightItem;
+        internal Item InFlightItem;
 
         internal RelayState(int transferTicks) => this.transferTicks = transferTicks;
 
@@ -39,7 +39,7 @@ namespace SpaceDrill.Core
             return true;
         }
 
-        internal bool Finish(out IceItem item)
+        internal bool Finish(out Item item)
         {
             item = null;
             if (ActiveDirection == RelayDirection.Off || --remaining > 0) return false;
@@ -106,7 +106,7 @@ namespace SpaceDrill.Core
                 Get(slot).Direction = direction;
         }
 
-        internal void Finish(WorldState world, Action<GameEventKind, IceItem, int, long> emit)
+        internal void Finish(WorldState world, Action<GameEventKind, Item, int, long> emit)
         {
             if (FreePlacement)
             {
@@ -122,7 +122,7 @@ namespace SpaceDrill.Core
                 emit(GameEventKind.CargoReceive, item, 1, 0);
         }
 
-        internal void Start(WorldState world, Action<GameEventKind, IceItem, int, long> emit)
+        internal void Start(WorldState world, Action<GameEventKind, Item, int, long> emit)
         {
             if (FreePlacement)
             {

@@ -14,7 +14,8 @@ namespace SpaceDrill.Core
         PurchaseComplete,
         DrillRefund,
         CargoReceive,
-        CargoRelease
+        CargoRelease,
+        PurifierCompleted
     }
 
     public readonly struct GameEvent
@@ -29,7 +30,7 @@ namespace SpaceDrill.Core
         readonly int relay;
         public int RelayIndex => relay - 1;
 
-        internal GameEvent(long tick, GameEventKind kind, int boreId, IceItem item = null, long coins = 0,
+        internal GameEvent(long tick, GameEventKind kind, int boreId, Item item = null, long coins = 0,
             int relayIndex = -1)
         {
             Tick = tick;
