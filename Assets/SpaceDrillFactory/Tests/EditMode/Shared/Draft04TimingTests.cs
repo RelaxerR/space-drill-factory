@@ -87,6 +87,49 @@ namespace SpaceDrill.Tests
             Assert.That(game.State.Coins, Is.EqualTo(15));
         }
 
+        [Test]
+        public void OverflowPausesBatchAndRetriesTheSameHeadAfterWalletSpaceIsRestored()
+        {
+            var profile = Balance.Parse(Csv);
+            var game = GameSession.Create(profile);
+            var state = game.State;
+            int price = profile.IcePrice;
+            FillBackpack(game, 2);
+            var items = state.Backpack.Items.ToArray();
+            state.Coins = long.MaxValue - 2L * price + 1;
+
+            Play(game, Sell, 5);
+            var firstSale = game.Step(Sell).Events.Single();
+            Assert.That(firstSale.Kind, Is.EqualTo(GameEventKind.CargoSold));
+            Assert.That(firstSale.ItemId, Is.EqualTo(items[0].Id));
+            Assert.That(firstSale.ItemKind, Is.EqualTo(ItemKind.Ice));
+            Assert.That(firstSale.Coins, Is.EqualTo(price));
+            Assert.That(items[0].Owner, Is.Null);
+            Play(game, Sell, 5);
+
+            long blockedBalance = long.MaxValue - price + 1;
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                Assert.That(game.Step(Sell).Events, Is.Empty);
+                Assert.That(state.Coins, Is.EqualTo(blockedBalance));
+                Assert.That(state.Backpack.Items, Is.EqualTo(new[] { items[1] }));
+                Assert.That(items[1].Owner, Is.SameAs(state.Backpack));
+            }
+
+            // Six ticks towards the four-coin upgrade debit exactly one coin.
+            Play(game, Buy(PurchaseKind.Backpack, 0), 6);
+            Assert.That(state.Coins, Is.EqualTo(blockedBalance - 1));
+            var resumed = game.Step(Sell).Events.Single();
+            Assert.That(resumed.Kind, Is.EqualTo(GameEventKind.CargoSold));
+            Assert.That(resumed.ItemId, Is.EqualTo(items[1].Id));
+            Assert.That(resumed.ItemKind, Is.EqualTo(firstSale.ItemKind));
+            Assert.That(resumed.Coins, Is.EqualTo(price));
+            Assert.That(items[1].Owner, Is.Null);
+            Assert.That(state.BackpackCount, Is.Zero);
+            Assert.That(game.Step(Sell).Events, Is.Empty);
+            Assert.That(state.Coins, Is.EqualTo(long.MaxValue));
+        }
+
         [TestCase(PurchaseKind.Backpack, 4)]
         [TestCase(PurchaseKind.Drill, 18)]
         [TestCase(PurchaseKind.DrillSpeed, 42)]

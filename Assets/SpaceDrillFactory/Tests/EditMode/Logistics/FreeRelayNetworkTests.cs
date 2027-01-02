@@ -209,10 +209,13 @@ namespace SpaceDrill.Tests
             var receives = events.Where(change => change.Kind == GameEventKind.CargoReceive).ToArray();
             Assert.That(receives.Select(change => change.RelayIndex), Is.EqualTo(new[] { 0, 1 }));
             Assert.That(receives.Select(change => change.ItemId), Is.EqualTo(new[] { first.Id, first.Id }));
+            Assert.That(receives.Select(change => change.ItemKind), Is.All.EqualTo(first.Kind));
             var relaySale = events.Single(change => change.Kind == GameEventKind.RelaySold);
             var manualSale = events.Single(change => change.Kind == GameEventKind.CargoSold);
             Assert.That(relaySale.ItemId, Is.EqualTo(first.Id));
+            Assert.That(relaySale.ItemKind, Is.EqualTo(first.Kind));
             Assert.That(manualSale.ItemId, Is.EqualTo(events.Single(change => change.Kind == GameEventKind.IcePickedUp).ItemId));
+            Assert.That(manualSale.ItemKind, Is.EqualTo(ItemKind.Ice));
             Assert.That(manualSale.ItemId, Is.Not.EqualTo(first.Id));
             Assert.That(relaySale.Coins, Is.EqualTo(balance.IcePrice));
             Assert.That(manualSale.Coins, Is.EqualTo(balance.IcePrice));

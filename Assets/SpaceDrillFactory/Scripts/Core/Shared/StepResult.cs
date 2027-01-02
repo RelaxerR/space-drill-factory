@@ -23,18 +23,20 @@ namespace SpaceDrill.Core
         public GameEventKind Kind { get; }
         public int BoreId { get; }
         public long ItemId { get; }
+        public ItemKind? ItemKind { get; }
         // Actual transaction amount, including only the last debit on purchase completion.
         public long Coins { get; }
         readonly int relay;
         public int RelayIndex => relay - 1;
 
-        internal GameEvent(long tick, GameEventKind kind, int boreId, long itemId = 0, long coins = 0,
+        internal GameEvent(long tick, GameEventKind kind, int boreId, IceItem item = null, long coins = 0,
             int relayIndex = -1)
         {
             Tick = tick;
             Kind = kind;
             BoreId = boreId;
-            ItemId = itemId;
+            ItemId = item?.Id ?? 0;
+            ItemKind = item?.Kind;
             Coins = coins;
             relay = relayIndex + 1;
         }

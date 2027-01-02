@@ -15,7 +15,7 @@ namespace SpaceDrill.Core
         {
             this.balance = balance;
             State = new WorldState(balance);
-            onRelayEvent = (kind, item, relay, coins) => Emit(kind, item.BoreId, item.Id, coins, relay);
+            onRelayEvent = (kind, item, relay, coins) => Emit(kind, item.BoreId, item, coins, relay);
         }
 
         public static GameSession Create(Balance balance)
@@ -92,7 +92,7 @@ namespace SpaceDrill.Core
                 State.BackpackCount < State.BackpackCapacity ? State.Bores[index].Output.Head : null;
 
             if (State.Pickup.Ready(item?.Id ?? 0, balance.PickupTicks) && State.TryPickUp(index, item))
-                Emit(GameEventKind.IcePickedUp, item.BoreId, item.Id);
+                Emit(GameEventKind.IcePickedUp, item.BoreId, item);
         }
 
         void Sell(bool atReceiver)
@@ -137,7 +137,7 @@ namespace SpaceDrill.Core
         void SellBackpackHead(IceItem item)
         {
             if (State.TrySell(item, State.Backpack, out long coins))
-                Emit(GameEventKind.CargoSold, item.BoreId, item.Id, coins);
+                Emit(GameEventKind.CargoSold, item.BoreId, item, coins);
         }
 
         void Mine(BoreState bore)
@@ -150,7 +150,7 @@ namespace SpaceDrill.Core
             for (int i = previous; i < bore.Issued; i++)
             {
                 var item = bore.Output.Issue(State.NextItemId++, bore.BoreId);
-                Emit(GameEventKind.IceIssued, bore.BoreId, item.Id);
+                Emit(GameEventKind.IceIssued, bore.BoreId, item);
             }
 
             if (bore.Complete)
@@ -160,10 +160,10 @@ namespace SpaceDrill.Core
             }
         }
 
-        void Emit(GameEventKind kind, int boreId, long itemId = 0, long coins = 0, int relayIndex = -1)
+        void Emit(GameEventKind kind, int boreId, IceItem item = null, long coins = 0, int relayIndex = -1)
         {
             events ??= new List<GameEvent>();
-            events.Add(new GameEvent(State.Tick, kind, boreId, itemId, coins, relayIndex));
+            events.Add(new GameEvent(State.Tick, kind, boreId, item, coins, relayIndex));
         }
     }
 }
