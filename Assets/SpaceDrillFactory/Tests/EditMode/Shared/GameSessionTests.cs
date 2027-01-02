@@ -161,13 +161,21 @@ namespace SpaceDrill.Tests
             var game = GameSession.Create(new Balance(1, 1, 2, 1, 2, 1, 1, 1, 0, 5));
             var state = game.State;
             var output = state.Bores[0].Output;
-            game.Step(Mine(0));
+            var issued = game.Step(Mine(0)).Events;
             var first = output.Head;
             Assert.That(first.Owner, Is.SameAs(output));
+            Assert.That(first.Kind, Is.EqualTo(ItemKind.Ice));
+            Assert.That(issued[0].Kind, Is.EqualTo(GameEventKind.IceIssued));
+            Assert.That(issued[0].ItemId, Is.EqualTo(first.Id));
+            Assert.That(issued[0].ItemKind, Is.EqualTo(first.Kind));
+            Assert.That(issued[2].Kind, Is.EqualTo(GameEventKind.BoreCompleted));
+            Assert.That(issued[2].ItemId, Is.Zero);
+            Assert.That(issued[2].ItemKind, Is.Null);
 
             var pickup = game.Step(PickUp(0)).Events[0];
             Assert.That(pickup.Kind, Is.EqualTo(GameEventKind.IcePickedUp));
             Assert.That(pickup.ItemId, Is.EqualTo(first.Id));
+            Assert.That(pickup.ItemKind, Is.EqualTo(first.Kind));
             Assert.That(first.Owner, Is.SameAs(state.Backpack));
             var second = output.Head;
 
@@ -188,6 +196,7 @@ namespace SpaceDrill.Tests
             var sale = game.Step(Sell).Events[0];
             Assert.That(sale.Kind, Is.EqualTo(GameEventKind.CargoSold));
             Assert.That(sale.ItemId, Is.EqualTo(first.Id));
+            Assert.That(sale.ItemKind, Is.EqualTo(first.Kind));
             Assert.That(sale.Coins, Is.EqualTo(5));
             Assert.That(first.Owner, Is.Null);
             Assert.That(game.Step(PickUp(0)).Events[0].ItemId, Is.EqualTo(second.Id));

@@ -6,10 +6,16 @@ using System.Runtime.CompilerServices;
 
 namespace SpaceDrill.Core
 {
+    public enum ItemKind
+    {
+        Ice = 1
+    }
+
     internal sealed class IceItem
     {
         public long Id { get; }
         public int BoreId { get; }
+        public ItemKind Kind => ItemKind.Ice;
         public Container Owner { get; private set; }
 
         IceItem(long id, int boreId, Container owner)
