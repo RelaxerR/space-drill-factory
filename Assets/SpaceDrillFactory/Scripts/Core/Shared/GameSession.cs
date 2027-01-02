@@ -7,9 +7,10 @@ namespace SpaceDrill.Core
     {
         readonly Balance balance;
         List<GameEvent> events;
-        readonly Action<GameEventKind, IceItem, int, long> onRelayEvent;
+        readonly Action<GameEventKind, Item, int, long> onRelayEvent;
 
         public WorldState State { get; }
+        internal PurifierSystem Purifier { get; private set; }
 
         GameSession(Balance balance)
         {
@@ -33,6 +34,19 @@ namespace SpaceDrill.Core
             State.Shop.EnableFreeRobotOffers();
         }
 
+        internal void ConfigurePurifier(BalanceCatalog catalog)
+        {
+            if (State.Tick != 0 || Purifier != null)
+                throw new InvalidOperationException("Set up the purifier once before stepping.");
+
+            Purifier = new PurifierSystem(catalog, balance.Hz);
+        }
+
+        internal bool TryFeedPurifier(int boreIndex, long itemId) =>
+            Purifier != null && boreIndex >= 0 && boreIndex < State.Bores.Count &&
+            !State.Relays.BoreTransferActive(boreIndex) &&
+            Purifier.TryAccept(State.Bores[boreIndex].Output, itemId);
+
         // One fixed foreground tick. Idle frames and pauses are handled by the caller.
         public StepResult Step(TickInput input)
         {
@@ -43,6 +57,9 @@ namespace SpaceDrill.Core
             else if (input.Route.HasValue)
                 State.Relays.Configure(State, input.Slot, input.Route.Value);
             State.Relays.Finish(State, onRelayEvent);
+            var purified = Purifier?.Finish(State);
+            if (purified != null)
+                Emit(GameEventKind.PurifierCompleted, purified.BoreId, purified);
             PickUp(input.PickupIndex);
             Sell(input.AtReceiver);
             // Snapshot before the debit. The last coin still consumes this tick.
@@ -60,6 +77,7 @@ namespace SpaceDrill.Core
                     Mine(bore);
             }
             State.Relays.Start(State, onRelayEvent);
+            Purifier?.Start();
 
             return new StepResult(events);
         }
@@ -134,7 +152,7 @@ namespace SpaceDrill.Core
             }
         }
 
-        void SellBackpackHead(IceItem item)
+        void SellBackpackHead(Item item)
         {
             if (State.TrySell(item, State.Backpack, out long coins))
                 Emit(GameEventKind.CargoSold, item.BoreId, item, coins);
@@ -149,7 +167,7 @@ namespace SpaceDrill.Core
             bore.Advance();
             for (int i = previous; i < bore.Issued; i++)
             {
-                var item = bore.Output.Issue(State.NextItemId++, bore.BoreId);
+                var item = State.IssueIce(bore);
                 Emit(GameEventKind.IceIssued, bore.BoreId, item);
             }
 
@@ -160,7 +178,7 @@ namespace SpaceDrill.Core
             }
         }
 
-        void Emit(GameEventKind kind, int boreId, IceItem item = null, long coins = 0, int relayIndex = -1)
+        void Emit(GameEventKind kind, int boreId, Item item = null, long coins = 0, int relayIndex = -1)
         {
             events ??= new List<GameEvent>();
             events.Add(new GameEvent(State.Tick, kind, boreId, item, coins, relayIndex));

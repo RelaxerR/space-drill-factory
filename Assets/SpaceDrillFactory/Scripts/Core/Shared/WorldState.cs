@@ -8,31 +8,35 @@ namespace SpaceDrill.Core
 {
     public enum ItemKind
     {
-        Ice = 1
+        Ice = 1,
+        IronOre = 2,
+        CopperOre = 3,
+        BioSample = 4
     }
 
-    internal sealed class IceItem
+    internal sealed class Item
     {
         public long Id { get; }
         public int BoreId { get; }
-        public ItemKind Kind => ItemKind.Ice;
+        public ItemKind Kind { get; }
         public Container Owner { get; private set; }
 
-        IceItem(long id, int boreId, Container owner)
+        Item(long id, int boreId, ItemKind kind, Container owner)
         {
             Id = id;
             BoreId = boreId;
+            Kind = kind;
             Owner = owner;
         }
 
         internal sealed class Container
         {
-            readonly Queue<IceItem> items = new();
-            HashSet<IceItem> reserved;
+            readonly Queue<Item> items = new();
+            HashSet<Item> reserved;
 
             public int Count => items.Count;
-            public IceItem Head => items.Count == 0 ? null : items.Peek();
-            public IEnumerable<IceItem> Items
+            public Item Head => items.Count == 0 ? null : items.Peek();
+            public IEnumerable<Item> Items
             {
                 get
                 {
@@ -40,27 +44,27 @@ namespace SpaceDrill.Core
                 }
             }
 
-            public IceItem Issue(long id, int boreId)
+            public Item Issue(long id, int boreId, ItemKind kind)
             {
-                var item = new IceItem(id, boreId, this);
+                var item = new Item(id, boreId, kind, this);
                 items.Enqueue(item);
                 return item;
             }
 
             bool HasSpace(int capacity) => Count + (reserved?.Count ?? 0) < capacity;
 
-            public bool TryReserve(IceItem item, int capacity)
+            public bool TryReserve(Item item, int capacity)
             {
                 if (item == null || !HasSpace(capacity)) return false;
-                reserved ??= new HashSet<IceItem>();
+                reserved ??= new HashSet<Item>();
                 return reserved.Add(item);
             }
 
-            public bool ReleaseReservation(IceItem item) => reserved?.Remove(item) == true;
+            public bool ReleaseReservation(Item item) => reserved?.Remove(item) == true;
 
-            bool OwnsHead(IceItem item) => item != null && item.Owner == this && Head == item;
+            bool OwnsHead(Item item) => item != null && item.Owner == this && Head == item;
 
-            public bool TryMove(IceItem item, Container destination, int capacity)
+            public bool TryMove(Item item, Container destination, int capacity)
             {
                 if (!OwnsHead(item) || destination == this || !destination.HasSpace(capacity))
                     return false;
@@ -72,7 +76,21 @@ namespace SpaceDrill.Core
                 return true;
             }
 
-            public bool TryRemove(IceItem item)
+            public Item TryTransformIce(Container destination, long id, ItemKind kind)
+            {
+                var ice = Head;
+                if (ice?.Kind != ItemKind.Ice || !OwnsHead(ice) ||
+                    destination == this || !destination.HasSpace(1))
+                    return null;
+
+                // Create the result in its only container before retiring the input.
+                var result = destination.Issue(id, ice.BoreId, kind);
+                items.Dequeue();
+                ice.Owner = null;
+                return result;
+            }
+
+            public bool TryRemove(Item item)
             {
                 if (!OwnsHead(item)) return false;
                 items.Dequeue();
@@ -88,7 +106,7 @@ namespace SpaceDrill.Core
         decimal remainder;
         internal decimal Rate { get; set; }
 
-        internal readonly IceItem.Container Output = new();
+        internal readonly Item.Container Output = new();
 
         public int LayerId { get; }
         public int BoreId { get; }
@@ -126,9 +144,9 @@ namespace SpaceDrill.Core
     public sealed class WorldState
     {
         readonly Balance balance;
-        internal readonly IceItem.Container Backpack = new();
+        internal readonly Item.Container Backpack = new();
 
-        internal long NextItemId = 1;
+        long nextItemId = 1;
         internal ItemTimer Pickup;
         internal ItemTimer Sale;
         internal int SaleBatchCount;
@@ -157,14 +175,32 @@ namespace SpaceDrill.Core
             Bores = Array.AsReadOnly(bores);
         }
 
-        internal bool TryPickUp(int boreIndex, IceItem item) =>
-            !Relays.BoreTransferActive(boreIndex) &&
+        internal Item IssueIce(BoreState bore)
+        {
+            long followingId = checked(nextItemId + 1);
+            var item = bore.Output.Issue(nextItemId, bore.BoreId, ItemKind.Ice);
+            nextItemId = followingId;
+            return item;
+        }
+
+        internal Item CompletePurification(Item.Container processing, Item.Container pending, ItemKind kind)
+        {
+            long followingId = checked(nextItemId + 1);
+            var result = processing.TryTransformIce(pending, nextItemId, kind);
+            if (result == null) throw new InvalidOperationException("Invalid purifier completion state.");
+
+            nextItemId = followingId;
+            return result;
+        }
+
+        internal bool TryPickUp(int boreIndex, Item item) =>
+            item?.Kind == ItemKind.Ice && !Relays.BoreTransferActive(boreIndex) &&
             Bores[boreIndex].Output.TryMove(item, Backpack, BackpackCapacity);
 
-        internal bool TrySell(IceItem item, IceItem.Container source, out long coins)
+        internal bool TrySell(Item item, Item.Container source, out long coins)
         {
             coins = 0;
-            if (Coins > long.MaxValue - balance.IcePrice || !source.TryRemove(item))
+            if (item?.Kind != ItemKind.Ice || Coins > long.MaxValue - balance.IcePrice || !source.TryRemove(item))
                 return false;
 
             coins = balance.IcePrice;

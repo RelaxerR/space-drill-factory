@@ -17,7 +17,7 @@ namespace SpaceDrill.Core
         {
             public RelayEndpoint? Target;
             public RelayTransfer Transfer;
-            public IceItem InFlightItem;
+            public Item InFlightItem;
         }
 
         readonly List<RelayState> placedRobots = new();
@@ -181,7 +181,7 @@ namespace SpaceDrill.Core
             return RelayIssue.Cycle;
         }
 
-        void StartPlacedTransfers(WorldState world, Action<GameEventKind, IceItem, int, long> emit)
+        void StartPlacedTransfers(WorldState world, Action<GameEventKind, Item, int, long> emit)
         {
             for (int i = 0; i < placedRobots.Count; ++i)
             {
@@ -214,10 +214,10 @@ namespace SpaceDrill.Core
             }
         }
 
-        bool Reserve(RelayEndpoint target, IceItem item) => target.Kind != RelayEndpointKind.Robot ||
+        bool Reserve(RelayEndpoint target, Item item) => target.Kind != RelayEndpointKind.Robot ||
             placedRobots[target.Index].Cargo.TryReserve(item, balance.RobotCapacity);
 
-        void FinishPlacedTransfers(WorldState world, Action<GameEventKind, IceItem, int, long> emit)
+        void FinishPlacedTransfers(WorldState world, Action<GameEventKind, Item, int, long> emit)
         {
             for (int i = 0; i < placedRobots.Count; ++i)
             {
@@ -242,10 +242,10 @@ namespace SpaceDrill.Core
             }
         }
 
-        void Deliver(WorldState world, RelayEndpoint source, RelayEndpoint target, IceItem.Container cargo,
-            IceItem item, Action<GameEventKind, IceItem, int, long> emit)
+        void Deliver(WorldState world, RelayEndpoint source, RelayEndpoint target, Item.Container cargo,
+            Item item, Action<GameEventKind, Item, int, long> emit)
         {
-            IceItem.Container destination = null;
+            Item.Container destination = null;
             if (target.Kind == RelayEndpointKind.Robot)
             {
                 if (target.Index < 0 || target.Index >= placedRobots.Count) return;
